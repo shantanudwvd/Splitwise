@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom'
-import './App.css'
 
 import type {
   Expense,
