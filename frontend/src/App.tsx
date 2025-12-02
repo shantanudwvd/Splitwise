@@ -10,6 +10,7 @@ import type {
   Preferences,
   Receipt,
   ReceiptItem,
+  SplitRuleSuggestion,
 } from './types'
 import { buildSettlements, computeLedger, computeTotals, formatCurrency } from './utils/finance'
 import { AuthPage } from './pages/AuthPage'
@@ -434,6 +435,17 @@ function App() {
     }
   }
 
+  const fetchRuleSuggestions = async (groupId: string | null = null) => {
+    try {
+      const id = groupId || 'default'
+      const response = await fetchJSON(`/groups/${id}/split-rule-suggestions`)
+      return (response.rules ?? []) as SplitRuleSuggestion[]
+    } catch (error) {
+      notify((error as Error).message)
+      return []
+    }
+  }
+
   return (
     <BrowserRouter>
       <Toast message={note} onClose={() => setNote('')} />
@@ -474,6 +486,7 @@ function App() {
         onParseReceipt={parseReceipt}
         receiptLoading={receiptLoading}
         onCreateExpensesFromReceipt={createExpensesFromReceipt}
+        fetchRuleSuggestions={fetchRuleSuggestions}
       />
     </BrowserRouter>
   )
@@ -527,6 +540,7 @@ type AppRoutesProps = {
   onCreateExpensesFromReceipt: (
     items: Array<ReceiptItem & { participants: string[] }>,
   ) => Promise<Expense[]>
+  fetchRuleSuggestions: (groupId?: string | null) => Promise<SplitRuleSuggestion[]>
 }
 
 type ParseNaturalResult = {
@@ -583,6 +597,7 @@ const AppRoutes = ({
   onParseReceipt,
   receiptLoading,
   onCreateExpensesFromReceipt,
+  fetchRuleSuggestions,
 }: AppRoutesProps) => {
   const location = useLocation()
   const navigate = useNavigate()
@@ -688,6 +703,7 @@ const AppRoutes = ({
               onParseNatural={onParseNatural}
               parseLoading={parseLoading}
               notify={setNote}
+              fetchRuleSuggestions={fetchRuleSuggestions}
             />
           }
         />

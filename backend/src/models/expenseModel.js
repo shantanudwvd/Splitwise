@@ -6,6 +6,17 @@ const collection = () => getDb().collection('expenses')
 const listForUser = (userId) =>
   collection().find({ userId }).sort({ createdAt: 1 }).toArray()
 
+const listByGroup = (userId, groupId, monthsBack = 6) => {
+  const since = new Date()
+  since.setMonth(since.getMonth() - monthsBack)
+  const match = {
+    userId,
+    createdAt: { $gte: since },
+    ...(groupId ? { groupId } : { groupId: { $in: [null, undefined] } }),
+  }
+  return collection().find(match).sort({ createdAt: -1 }).toArray()
+}
+
 const createExpense = async (payload) => {
   const doc = {
     description: payload.description,
@@ -55,6 +66,7 @@ const resetForUser = (userId) =>
 
 module.exports = {
   listForUser,
+  listByGroup,
   createExpense,
   deleteExpense,
   removeParticipantFromExpenses,

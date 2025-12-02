@@ -56,3 +56,12 @@ export type Receipt = {
   fees: number
   total: number
 }
+
+export type SplitRuleSuggestion = {
+  ruleName: string
+  trigger: { type: string; value: string }
+  participants: string[]
+  splitType: string
+  splits?: Array<{ userId: string; shareAmount: number }>
+  supportingExpenseIds: string[]
+}

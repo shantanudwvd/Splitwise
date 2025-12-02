@@ -1,5 +1,5 @@
 import React, { type FormEvent } from 'react'
-import type { Expense, Participant, ReceiptItem, Receipt } from '../types'
+import type { Expense, Participant, ReceiptItem, Receipt, SplitRuleSuggestion } from '../types'
 import { formatDate } from '../utils/finance'
 
 type Props = {
@@ -28,6 +28,7 @@ type Props = {
   onCreateExpensesFromReceipt: (
     items: Array<ReceiptItem & { participants: string[] }>,
   ) => Promise<Expense[]>
+  fetchRuleSuggestions: (groupId?: string | null) => Promise<SplitRuleSuggestion[]>
 }
 
 type ParseResult = {
@@ -62,9 +63,17 @@ export const ExpensesPage = ({
   onParseReceipt,
   receiptLoading,
   onCreateExpensesFromReceipt,
+  fetchRuleSuggestions,
 }: Props) => {
   const [naturalInput, setNaturalInput] = React.useState('')
   const [receipt, setReceipt] = React.useState<{ items: (ReceiptItem & { participants: string[] })[] } | null>(null)
+  const [suggestions, setSuggestions] = React.useState<SplitRuleSuggestion[]>([])
+
+  React.useEffect(() => {
+    fetchRuleSuggestions()
+      .then(setSuggestions)
+      .catch(() => {})
+  }, [fetchRuleSuggestions])
 
   const applyParsed = (result: ParseResult | null) => {
     if (!result || !result.parsedExpense) return
@@ -125,6 +134,16 @@ export const ExpensesPage = ({
     }
   }
 
+  const handleRuleAccept = (rule: SplitRuleSuggestion) => {
+    console.log('Accepted rule', rule)
+    notify(`Accepted rule: ${rule.ruleName}`)
+  }
+
+  const handleRuleDismiss = (rule: SplitRuleSuggestion) => {
+    console.log('Dismissed rule', rule)
+    notify(`Dismissed rule: ${rule.ruleName}`)
+  }
+
   return (
     <div className="page">
       <section className="panel">
@@ -165,6 +184,41 @@ export const ExpensesPage = ({
           <input id="receipt-file" type="file" accept="image/*,.pdf" onChange={handleReceiptUpload} />
           {receiptLoading ? <p className="helper small">Parsing receipt…</p> : null}
         </div>
+
+        <section className="panel">
+          <div className="panel__head">
+            <div>
+              <p className="eyebrow">Smart suggestions</p>
+              <h3>Split rules we noticed</h3>
+            </div>
+            <span className="badge">Beta</span>
+          </div>
+          {suggestions.length ? (
+            <ul className="suggestion-list">
+              {suggestions.map((rule) => (
+                <li key={`${rule.trigger.type}-${rule.trigger.value}-${rule.participants.join('-')}`} className="suggestion-card">
+                  <div className="suggestion-meta">
+                    <div className="suggestion-title">{rule.ruleName}</div>
+                    <div className="suggestion-desc">
+                      Trigger: {rule.trigger.type} “{rule.trigger.value}” · Split {rule.splitType} between{' '}
+                      {rule.participants.map((id) => getName(id)).join(', ')}
+                    </div>
+                  </div>
+                  <div className="suggestion-actions">
+                    <button type="button" className="ghost" onClick={() => handleRuleDismiss(rule)}>
+                      Dismiss
+                    </button>
+                    <button type="button" className="primary" onClick={() => handleRuleAccept(rule)}>
+                      Accept rule
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="empty">No smart suggestions yet. Add more expenses to learn your patterns.</p>
+          )}
+        </section>
 
         <form className="stacked" onSubmit={handleAddExpense}>
           <div className="field">

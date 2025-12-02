@@ -7,6 +7,7 @@ const participantRoutes = require('./routes/participantRoutes')
 const expenseRoutes = require('./routes/expenseRoutes')
 const utilityRoutes = require('./routes/utilityRoutes')
 const receiptRoutes = require('./routes/receiptRoutes')
+const groupRoutes = require('./routes/groupRoutes')
 
 const app = express()
 
@@ -33,6 +34,7 @@ app.use('/auth', authRoutes)
 app.use('/participants', participantRoutes)
 app.use('/expenses', expenseRoutes)
 app.use('/receipts', receiptRoutes)
+app.use('/groups', groupRoutes)
 app.use('/', utilityRoutes)
 
 // Error handler to log unexpected errors
