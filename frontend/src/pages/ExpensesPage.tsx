@@ -6,6 +6,7 @@ import type {
   Receipt,
   SplitRuleSuggestion,
   SuspiciousExpense,
+  GroupInsights,
 } from '../types'
 import { formatDate } from '../utils/finance'
 
@@ -79,6 +80,7 @@ export const ExpensesPage = ({
   const [suggestions, setSuggestions] = React.useState<SplitRuleSuggestion[]>([])
   const [flags, setFlags] = React.useState<SuspiciousExpense[]>([])
   const [checking, setChecking] = React.useState(false)
+  const [view, setView] = React.useState<'capture' | 'summary'>('capture')
 
   React.useEffect(() => {
     fetchRuleSuggestions()
@@ -170,101 +172,136 @@ export const ExpensesPage = ({
           <div>
             <p className="eyebrow">Log</p>
             <h2>Add an expense</h2>
+            <p className="helper">Start with natural language or upload a receipt, then review and save.</p>
           </div>
-          <span className="badge badge--amber">Split</span>
-        </div>
-
-        <div className="field">
-          <label htmlFor="natural-text">Describe the expense in words</label>
-          <textarea
-            id="natural-text"
-            rows={3}
-            placeholder="I paid ₹5000 for Goa Airbnb for 3 nights, split equally between me, Rahul and Neha"
-            value={naturalInput}
-            onChange={(event) => setNaturalInput(event.target.value)}
-          />
-          <div className="inline-form__controls" style={{ marginTop: '0.5rem' }}>
-            <button type="button" className="ghost" onClick={() => setNaturalInput('')}>
-              Clear
+          <div className="pill-switch">
+            <button
+              type="button"
+              className={`pill ${view === 'capture' ? 'active' : ''}`}
+              onClick={() => setView('capture')}
+            >
+              Capture
             </button>
             <button
               type="button"
-              className="primary"
-              onClick={handleParse}
-              disabled={parseLoading}
+              className={`pill ${view === 'summary' ? 'active' : ''}`}
+              onClick={() => setView('summary')}
             >
-              {parseLoading ? 'Parsing…' : 'Parse to form'}
+              Quality
             </button>
           </div>
         </div>
 
-        <div className="field">
-          <label htmlFor="receipt-file">Or upload a receipt</label>
-          <input id="receipt-file" type="file" accept="image/*,.pdf" onChange={handleReceiptUpload} />
-          {receiptLoading ? <p className="helper small">Parsing receipt…</p> : null}
-        </div>
-
-        <div className="panel slim">
-          <div className="panel__head">
-            <div>
-              <p className="eyebrow">Quality</p>
-              <h3>Check for mistakes</h3>
+        {view === 'capture' ? (
+          <div className="split-grid">
+            <div className="card">
+              <div className="card__head">
+                <div>
+                  <p className="eyebrow">Natural language</p>
+                  <h3>Describe the expense</h3>
+                </div>
+                <span className="badge badge--amber">AI</span>
+              </div>
+              <textarea
+                id="natural-text"
+                rows={3}
+                placeholder="I paid ₹5000 for Goa Airbnb for 3 nights, split equally between me, Rahul and Neha"
+                value={naturalInput}
+                onChange={(event) => setNaturalInput(event.target.value)}
+              />
+              <div className="inline-form__controls">
+                <button type="button" className="ghost" onClick={() => setNaturalInput('')}>
+                  Clear
+                </button>
+                <button type="button" className="primary" onClick={handleParse} disabled={parseLoading}>
+                  {parseLoading ? 'Parsing…' : 'Parse to form'}
+                </button>
+              </div>
             </div>
-            <button type="button" className="ghost" onClick={checkSuspicious} disabled={checking}>
-              {checking ? 'Checking…' : 'Scan'}
-            </button>
-          </div>
-          {flags.length ? (
-            <ul className="suggestion-list">
-              {flags.map((flag) => (
-                <li key={flag.expenseId} className={`suggestion-card severity-${flag.severity}`}>
-                  <div className="suggestion-meta">
-                    <div className="suggestion-title">Expense {flag.expenseId}</div>
-                    <div className="suggestion-desc">{flag.reason}</div>
-                  </div>
-                  <span className={`badge badge--${flag.severity}`}>{flag.severity}</span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="empty">No flags yet.</p>
-          )}
-        </div>
 
-        <section className="panel">
-          <div className="panel__head">
-            <div>
-              <p className="eyebrow">Smart suggestions</p>
-              <h3>Split rules we noticed</h3>
+            <div className="card">
+              <div className="card__head">
+                <div>
+                  <p className="eyebrow">Receipt</p>
+                  <h3>Upload a file</h3>
+                </div>
+                {receiptLoading ? <span className="badge">Parsing…</span> : null}
+              </div>
+              <p className="helper">Images or PDFs welcome. We’ll pull items and totals for you.</p>
+              <input id="receipt-file" type="file" accept="image/*,.pdf" onChange={handleReceiptUpload} />
+              {receipt ? (
+                <div className="helper small">Loaded {receipt.items.length} items. Assign people below.</div>
+              ) : null}
             </div>
-            <span className="badge">Beta</span>
           </div>
-          {suggestions.length ? (
-            <ul className="suggestion-list">
-              {suggestions.map((rule) => (
-                <li key={`${rule.trigger.type}-${rule.trigger.value}-${rule.participants.join('-')}`} className="suggestion-card">
-                  <div className="suggestion-meta">
-                    <div className="suggestion-title">{rule.ruleName}</div>
-                    <div className="suggestion-desc">
-                      Trigger: {rule.trigger.type} “{rule.trigger.value}” · Split {rule.splitType} between{' '}
-                      {rule.participants.map((id) => getName(id)).join(', ')}
-                    </div>
-                  </div>
-                  <div className="suggestion-actions">
-                    <button type="button" className="ghost" onClick={() => handleRuleDismiss(rule)}>
-                      Dismiss
-                    </button>
-                    <button type="button" className="primary" onClick={() => handleRuleAccept(rule)}>
-                      Accept rule
-                    </button>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="empty">No smart suggestions yet. Add more expenses to learn your patterns.</p>
-          )}
-        </section>
+        ) : (
+          <div className="split-grid">
+            <div className="card">
+              <div className="card__head">
+                <div>
+                  <p className="eyebrow">Check for mistakes</p>
+                  <h3>Anomaly scan</h3>
+                </div>
+                <button type="button" className="ghost" onClick={checkSuspicious} disabled={checking}>
+                  {checking ? 'Scanning…' : 'Run scan'}
+                </button>
+              </div>
+              {flags.length ? (
+                <ul className="suggestion-list">
+                  {flags.map((flag) => (
+                    <li key={flag.expenseId} className={`suggestion-card severity-${flag.severity}`}>
+                      <div className="suggestion-meta">
+                        <div className="suggestion-title">Expense {flag.expenseId}</div>
+                        <div className="suggestion-desc">{flag.reason}</div>
+                      </div>
+                      <span className={`badge badge--${flag.severity}`}>{flag.severity}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="empty">No flags yet. We’ll highlight outliers, duplicates, and missing info.</p>
+              )}
+            </div>
+
+            <div className="card">
+              <div className="card__head">
+                <div>
+                  <p className="eyebrow">Smart suggestions</p>
+                  <h3>Split rules</h3>
+                </div>
+                <span className="badge">Beta</span>
+              </div>
+              {suggestions.length ? (
+                <ul className="suggestion-list">
+                  {suggestions.map((rule) => (
+                    <li
+                      key={`${rule.trigger.type}-${rule.trigger.value}-${rule.participants.join('-')}`}
+                      className="suggestion-card"
+                    >
+                      <div className="suggestion-meta">
+                        <div className="suggestion-title">{rule.ruleName}</div>
+                        <div className="suggestion-desc">
+                          Trigger: {rule.trigger.type} “{rule.trigger.value}” · Split {rule.splitType} between{' '}
+                          {rule.participants.map((id) => getName(id)).join(', ')}
+                        </div>
+                      </div>
+                      <div className="suggestion-actions">
+                        <button type="button" className="ghost" onClick={() => handleRuleDismiss(rule)}>
+                          Dismiss
+                        </button>
+                        <button type="button" className="primary" onClick={() => handleRuleAccept(rule)}>
+                          Accept rule
+                        </button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="empty">No smart suggestions yet. Add more expenses to learn your patterns.</p>
+              )}
+            </div>
+          </div>
+        )}
 
         <form className="stacked" onSubmit={handleAddExpense}>
           <div className="field">

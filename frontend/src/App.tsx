@@ -525,6 +525,7 @@ function App() {
         onCreateExpensesFromReceipt={createExpensesFromReceipt}
         fetchSuspiciousExpenses={fetchSuspiciousExpenses}
         fetchRuleSuggestions={fetchRuleSuggestions}
+        fetchGroupInsights={fetchGroupInsights}
       />
     </BrowserRouter>
   )
