@@ -65,3 +65,14 @@ export type SplitRuleSuggestion = {
   splits?: Array<{ userId: string; shareAmount: number }>
   supportingExpenseIds: string[]
 }
+
+export type GroupInsights = {
+  groupId: string | null
+  timeRange: { startDate: string | null; endDate: string | null }
+  totals: {
+    overall: number
+    byPerson: Record<string, number>
+    byCategory: Record<string, number>
+  }
+  netBalances: Record<string, number>
+}

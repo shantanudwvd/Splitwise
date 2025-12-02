@@ -1,4 +1,5 @@
-import type { Expense, Participant, Settlement, User } from '../types'
+import React from 'react'
+import type { Expense, GroupInsights, Participant, Settlement, User } from '../types'
 import { computeTotals, isSettled } from '../utils/finance'
 
 export const DashboardPage = ({
@@ -14,6 +15,7 @@ export const DashboardPage = ({
   totals,
   formatAmount,
   showSettlements,
+  fetchGroupInsights,
 }: {
   dataLoading: boolean
   totalTracked: number
@@ -27,8 +29,26 @@ export const DashboardPage = ({
   totals: ReturnType<typeof computeTotals>
   formatAmount: (value: number) => string
   showSettlements: boolean
+  fetchGroupInsights: (
+    groupId?: string | null,
+    range?: { startDate?: string; endDate?: string },
+  ) => Promise<{ insights: GroupInsights | null; summary: string | null }>
 }) => {
   const everyoneSettled = isSettled(participants, ledger)
+  const [insights, setInsights] = React.useState<GroupInsights | null>(null)
+  const [summary, setSummary] = React.useState<string | null>(null)
+  const [insightsLoading, setInsightsLoading] = React.useState(false)
+
+  React.useEffect(() => {
+    const run = async () => {
+      setInsightsLoading(true)
+      const result = await fetchGroupInsights()
+      setInsights(result.insights)
+      setSummary(result.summary)
+      setInsightsLoading(false)
+    }
+    run()
+  }, [fetchGroupInsights])
 
   return (
     <div className="page">
@@ -64,6 +84,52 @@ export const DashboardPage = ({
           </div>
         </div>
       </header>
+
+      <section className="panel">
+        <div className="panel__head">
+          <div>
+            <p className="eyebrow">Insights</p>
+            <h2>Group summary</h2>
+          </div>
+          <span className="badge">{insightsLoading ? 'Loading' : 'Live'}</span>
+        </div>
+        {insightsLoading ? (
+          <p className="empty">Crunching the numbers…</p>
+        ) : insights ? (
+          <div className="insights-grid">
+            <div className="insight-card">
+              <div className="insight-label">Overall spend</div>
+              <div className="insight-value">{formatAmount(insights.totals.overall)}</div>
+            </div>
+            <div className="insight-card">
+              <div className="insight-label">Top category</div>
+              <div className="insight-value">
+                {Object.entries(insights.totals.byCategory)
+                  .sort((a, b) => b[1] - a[1])[0]?.[0] || '—'}
+              </div>
+            </div>
+          </div>
+        ) : (
+          <p className="empty">No insights yet.</p>
+        )}
+        {summary ? <p className="helper">{summary}</p> : null}
+        {insights && Object.keys(insights.totals.byPerson).length ? (
+          <div className="insights-table">
+            <div className="insights-table__row insights-table__header">
+              <div>Person</div>
+              <div>Share</div>
+              <div>Net balance</div>
+            </div>
+            {Object.entries(insights.totals.byPerson).map(([id, amount]) => (
+              <div key={id} className="insights-table__row">
+                <div>{getName(id)}</div>
+                <div>{formatAmount(amount)}</div>
+                <div>{formatAmount(insights.netBalances[id] || 0)}</div>
+              </div>
+            ))}
+          </div>
+        ) : null}
+      </section>
 
       <section className="panel">
         <div className="panel__head">

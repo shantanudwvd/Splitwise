@@ -11,6 +11,7 @@ import type {
   Receipt,
   ReceiptItem,
   SplitRuleSuggestion,
+  GroupInsights,
 } from './types'
 import { buildSettlements, computeLedger, computeTotals, formatCurrency } from './utils/finance'
 import { AuthPage } from './pages/AuthPage'
@@ -446,6 +447,27 @@ function App() {
     }
   }
 
+  const fetchGroupInsights = async (
+    groupId: string | null = null,
+    range?: { startDate?: string; endDate?: string },
+  ) => {
+    const params = new URLSearchParams()
+    if (range?.startDate) params.append('startDate', range.startDate)
+    if (range?.endDate) params.append('endDate', range.endDate)
+    const qs = params.toString()
+    try {
+      const id = groupId || 'default'
+      const response = await fetchJSON(`/groups/${id}/insights${qs ? `?${qs}` : ''}`)
+      return {
+        insights: response.insights as GroupInsights,
+        summary: response.summary as string,
+      }
+    } catch (error) {
+      notify((error as Error).message)
+      return { insights: null, summary: null }
+    }
+  }
+
   return (
     <BrowserRouter>
       <Toast message={note} onClose={() => setNote('')} />
@@ -541,6 +563,10 @@ type AppRoutesProps = {
     items: Array<ReceiptItem & { participants: string[] }>,
   ) => Promise<Expense[]>
   fetchRuleSuggestions: (groupId?: string | null) => Promise<SplitRuleSuggestion[]>
+  fetchGroupInsights: (groupId?: string | null, range?: { startDate?: string; endDate?: string }) => Promise<{
+    insights: GroupInsights | null
+    summary: string | null
+  }>
 }
 
 type ParseNaturalResult = {
@@ -598,6 +624,7 @@ const AppRoutes = ({
   receiptLoading,
   onCreateExpensesFromReceipt,
   fetchRuleSuggestions,
+  fetchGroupInsights,
 }: AppRoutesProps) => {
   const location = useLocation()
   const navigate = useNavigate()
@@ -669,6 +696,7 @@ const AppRoutes = ({
               settlements={settlements}
               formatAmount={formatAmount}
               showSettlements={preferences.showSettlements}
+              fetchGroupInsights={fetchGroupInsights}
             />
           }
         />
@@ -697,13 +725,14 @@ const AppRoutes = ({
               getName={getName}
               formatAmount={formatAmount}
               autoIncludePayer={preferences.autoIncludePayer}
-              onParseReceipt={onParseReceipt}
-              receiptLoading={receiptLoading}
-              onCreateExpensesFromReceipt={onCreateExpensesFromReceipt}
-              onParseNatural={onParseNatural}
-              parseLoading={parseLoading}
-              notify={setNote}
-              fetchRuleSuggestions={fetchRuleSuggestions}
+        onParseReceipt={onParseReceipt}
+        receiptLoading={receiptLoading}
+        onCreateExpensesFromReceipt={onCreateExpensesFromReceipt}
+        onParseNatural={onParseNatural}
+        parseLoading={parseLoading}
+        notify={setNote}
+        fetchRuleSuggestions={fetchRuleSuggestions}
+        fetchGroupInsights={fetchGroupInsights}
             />
           }
         />
