@@ -20,7 +20,8 @@ import { PeoplePage } from './pages/PeoplePage'
 import { ExpensesPage } from './pages/ExpensesPage'
 import { ProtectedLayout } from './layout/ProtectedLayout'
 import { ProfilePage } from './pages/ProfilePage'
-import { Toast } from './components/Toast'
+import { toast } from './components/ui/use-toast'
+import { Toaster } from './components/ui/toaster'
 
 const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:4000'
 
@@ -54,7 +55,9 @@ function App() {
   const [receiptLoading, setReceiptLoading] = useState(false)
   const notify = useCallback(
     (message: string) => {
-      if (preferences.notificationsEnabled) setNote(message)
+      if (!preferences.notificationsEnabled) return
+      setNote(message)
+      toast({ description: message })
     },
     [preferences.notificationsEnabled],
   )
@@ -484,7 +487,7 @@ function App() {
 
   return (
     <BrowserRouter>
-      <Toast message={note} onClose={() => setNote('')} />
+      <Toaster />
       <AppRoutes
         note={note}
         setNote={notify}
