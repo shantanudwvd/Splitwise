@@ -9,7 +9,7 @@ export const ProtectedLayout = ({
   currentUser: User | null
   onSignOut: () => void
 }) => (
-  <div className="app-shell">
+  <div className="app-shell bg-background text-foreground min-h-screen">
     <NavBar currentUserName={currentUser?.name ?? 'Account'} onSignOut={onSignOut} />
     <Outlet />
   </div>
