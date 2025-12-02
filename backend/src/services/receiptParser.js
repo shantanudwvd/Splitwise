@@ -1,6 +1,7 @@
 const path = require('path')
 const fs = require('fs')
 const OpenAI = require('openai')
+const { createWorker } = require('tesseract.js')
 const logger = require('../config/logger')
 
 const client =
@@ -8,12 +9,24 @@ const client =
     ? new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
     : null
 
-// Stub for OCR. Replace with real OCR integration (e.g., Tesseract, Google Vision).
+let ocrWorker
+const getOcrWorker = async () => {
+  if (ocrWorker) return ocrWorker
+  ocrWorker = await createWorker({
+    logger: (m) => logger.debug('OCR progress', { progress: m.progress }),
+  })
+  await ocrWorker.loadLanguage('eng')
+  await ocrWorker.initialize('eng')
+  return ocrWorker
+}
+
 const runOcrOnReceipt = async (filePath) => {
-  logger.info('Running stub OCR on receipt', { filePath })
-  const raw = fs.readFileSync(filePath)
-  // For now, just return placeholder text; replace with actual OCR output.
-  return raw ? 'Stub OCR text from receipt' : ''
+  const worker = await getOcrWorker()
+  logger.info('Running OCR on receipt', { filePath })
+  const { data } = await worker.recognize(filePath)
+  const text = data?.text?.trim() ?? ''
+  logger.info('OCR completed', { filePath, characters: text.length })
+  return text
 }
 
 const systemPrompt = `
