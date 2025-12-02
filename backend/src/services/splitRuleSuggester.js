@@ -59,8 +59,8 @@ const bucketExpense = (expense) => {
   return keys
 }
 
-const suggestSplitRulesForGroup = async (userId, groupId) => {
-  const expenses = await expensesModel.listByGroup(userId, groupId)
+const suggestSplitRulesForGroup = async (userId, groupId, memberGroupIds = []) => {
+  const expenses = await expensesModel.listByGroup(userId, groupId, 6, memberGroupIds)
   logger.info('Analyzing expenses for split rules', { userId, groupId, count: expenses.length })
   const buckets = new Map()
 

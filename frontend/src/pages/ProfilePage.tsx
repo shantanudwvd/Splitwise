@@ -1,11 +1,14 @@
 import React from 'react'
-import type { Preferences, User } from '../types'
-import { formatCurrency } from '../utils/finance'
-import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card'
-import { Badge } from '../components/ui/badge'
-import { Label } from '../components/ui/label'
-import { Input } from '../components/ui/input'
-import { Button } from '../components/ui/button'
+import type { Preferences, User } from '@/types'
+import { formatCurrency } from '@/utils/finance'
+import { PageHeader } from '@/components/layout/PageHeader'
+import { SectionCard } from '@/components/layout/SectionCard'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Label } from '@/components/ui/label'
+import { Select } from '@/components/ui/select'
+import { Separator } from '@/components/ui/separator'
 
 const currencyOptions = ['USD', 'EUR', 'GBP', 'INR', 'CAD', 'AUD', 'JPY', 'CHF', 'ZAR']
 
@@ -75,101 +78,120 @@ export const ProfilePage = ({
     loadRates()
     const interval = setInterval(() => loadRates(true), 10 * 60 * 1000)
     return () => clearInterval(interval)
-  }, [])
+  }, [loadRates])
 
   return (
-    <div className="max-w-4xl mx-auto px-4 py-6 space-y-4">
-      <Card className="bg-card/80 border-border/60 shadow-lg">
-        <CardHeader className="flex-row items-start justify-between space-y-0">
-          <div>
-            <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Profile</p>
-            <CardTitle>Your preferences</CardTitle>
-          </div>
-            <Badge variant="outline">Account</Badge>
-        </CardHeader>
-        <CardContent className="space-y-4">
+    <div className="space-y-4">
+      <PageHeader title="Profile" description="Your account details and expense preferences." />
+
+      <div className="space-y-4 max-w-3xl">
+        <SectionCard
+          title="Account"
+          description="Signed-in details and defaults."
+          badge={<Badge variant="outline">Account</Badge>}
+          contentClassName="space-y-4"
+        >
           <div className="flex flex-col gap-3 rounded-lg border border-border/60 bg-background/50 p-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <p className="text-xs text-muted-foreground">Signed in as</p>
-              <div className="font-semibold">{currentUser?.name}</div>
+              <div className="font-semibold">{currentUser?.name ?? '—'}</div>
               <div className="text-sm text-muted-foreground">{currentUser?.email}</div>
             </div>
             <Badge variant="secondary">Default currency: {preferences.currency}</Badge>
           </div>
 
-          <div className="space-y-3">
-            <div className="space-y-1">
-            <Label htmlFor="currency">Currency</Label>
-            <select
-              id="currency"
-              className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground"
-              value={preferences.currency}
-              onChange={(event) => setPreferences((prev) => ({ ...prev, currency: event.target.value }))}
+          <div className="grid gap-3 sm:grid-cols-[1fr,auto] sm:items-end">
+            <div className="space-y-2">
+              <Label htmlFor="currency">Currency</Label>
+              <Select
+                id="currency"
+                value={preferences.currency}
+                onChange={(event) => setPreferences((prev) => ({ ...prev, currency: event.target.value }))}
               >
                 {currencyOptions.map((code) => (
                   <option key={code} value={code}>
                     {code} — {sampleValueFor(code, rates)}
                   </option>
                 ))}
-              </select>
+              </Select>
               <p className="text-xs text-muted-foreground">
                 Live rates powered by frankfurter.app{ratesDate ? ` · ${ratesDate}` : ''}.
               </p>
-              <div className="flex items-center gap-2">
-                <Button variant="outline" size="sm" onClick={() => loadRates(true)} disabled={loadingRates}>
-                  {loadingRates ? 'Refreshing…' : 'Refresh rates'}
-                </Button>
-                {ratesUpdatedAt ? (
-                  <span className="text-xs text-muted-foreground">
-                    Updated {new Date(ratesUpdatedAt).toLocaleTimeString()}
-                  </span>
-                ) : null}
-              </div>
-              <div className="grid gap-2 rounded-lg border border-border/60 bg-background/40 p-3 sm:grid-cols-2">
-                {Object.entries(rates).map(([code, rate]) => (
-                  <div key={code} className="flex items-center justify-between text-sm">
-                    <span className="font-semibold">{code}</span>
-                    <span className="text-muted-foreground">{rate.toFixed(4)}</span>
-                  </div>
-                ))}
-              </div>
             </div>
+            <div className="flex flex-col gap-2 sm:items-end">
+              <Button variant="outline" size="sm" onClick={() => loadRates(true)} disabled={loadingRates}>
+                {loadingRates ? 'Refreshing…' : 'Refresh rates'}
+              </Button>
+              {ratesUpdatedAt ? (
+                <span className="text-xs text-muted-foreground">
+                  Updated {new Date(ratesUpdatedAt).toLocaleTimeString()}
+                </span>
+              ) : null}
+            </div>
+          </div>
+        </SectionCard>
 
+        <SectionCard title="Preferences" description="Expense preferences and rates." contentClassName="space-y-4">
+          <div className="space-y-2">
+            <p className="text-sm font-semibold text-foreground">Expense preferences</p>
             <div className="space-y-2">
-              <Label>Expense preferences</Label>
-              <label className="flex items-center gap-2 text-sm">
-                <Input
-                  type="checkbox"
+              <label className="flex items-start gap-3 text-sm">
+                <Checkbox
                   checked={preferences.autoIncludePayer}
-                  onChange={(event) => setPreferences((prev) => ({ ...prev, autoIncludePayer: event.target.checked }))}
-                  className="h-4 w-4"
+                  onChange={(event) =>
+                    setPreferences((prev) => ({ ...prev, autoIncludePayer: event.target.checked }))
+                  }
                 />
                 <span>Automatically include payer in split</span>
               </label>
-              <label className="flex items-center gap-2 text-sm">
-                <Input
-                  type="checkbox"
+              <label className="flex items-start gap-3 text-sm">
+                <Checkbox
                   checked={preferences.showSettlements}
-                  onChange={(event) => setPreferences((prev) => ({ ...prev, showSettlements: event.target.checked }))}
-                  className="h-4 w-4"
+                  onChange={(event) =>
+                    setPreferences((prev) => ({ ...prev, showSettlements: event.target.checked }))
+                  }
                 />
                 <span>Show settle-up recommendations</span>
               </label>
-              <label className="flex items-center gap-2 text-sm">
-                <Input
-                  type="checkbox"
+              <label className="flex items-start gap-3 text-sm">
+                <Checkbox
                   checked={preferences.notificationsEnabled}
                   onChange={(event) =>
                     setPreferences((prev) => ({ ...prev, notificationsEnabled: event.target.checked }))
                   }
-                  className="h-4 w-4"
                 />
                 <span>Show in-app notifications</span>
               </label>
             </div>
           </div>
-        </CardContent>
-      </Card>
+
+          <Separator />
+
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-semibold text-foreground">Currency rates</p>
+                {ratesDate ? <p className="text-xs text-muted-foreground">As of {ratesDate}</p> : null}
+              </div>
+              <Button variant="outline" size="sm" onClick={() => loadRates(true)} disabled={loadingRates}>
+                {loadingRates ? 'Refreshing…' : 'Refresh rates'}
+              </Button>
+            </div>
+            <div className="grid gap-2 rounded-lg border border-border/60 bg-background/40 p-3 sm:grid-cols-2">
+              {Object.keys(rates).length ? (
+                Object.entries(rates).map(([code, rate]) => (
+                  <div key={code} className="flex items-center justify-between text-sm">
+                    <span className="font-semibold">{code}</span>
+                    <span className="text-muted-foreground">{rate.toFixed(4)}</span>
+                  </div>
+                ))
+              ) : (
+                <p className="text-sm text-muted-foreground">Loading rates…</p>
+              )}
+            </div>
+          </div>
+        </SectionCard>
+      </div>
     </div>
   )
 }

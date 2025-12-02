@@ -4,13 +4,20 @@ const logger = require('../config/logger')
 const defaultDaysBack = 30
 const DUPLICATE_WINDOW_MS = 2 * 60 * 60 * 1000 // 2 hours
 
-const detectSuspiciousExpenses = async ({ userId, groupId, daysBack = defaultDaysBack }) => {
+const detectSuspiciousExpenses = async ({
+  userId,
+  groupId,
+  daysBack = defaultDaysBack,
+  memberGroupIds = [],
+}) => {
   const db = getDb()
   const since = new Date(Date.now() - daysBack * 24 * 60 * 60 * 1000)
-  const match = {
-    userId,
-    createdAt: { $gte: since },
-    ...(groupId ? { groupId } : { groupId: { $in: [null, undefined] } }),
+  let match
+  if (groupId) {
+    if (!memberGroupIds.includes(groupId)) return []
+    match = { groupId, createdAt: { $gte: since } }
+  } else {
+    match = { userId, createdAt: { $gte: since }, groupId: { $in: [null, undefined] } }
   }
 
   const expenses = await db.collection('expenses').find(match).sort({ createdAt: 1 }).toArray()

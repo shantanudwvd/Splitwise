@@ -1,12 +1,22 @@
 const expensesModel = require('../models/expenseModel')
 const participantsModel = require('../models/participantModel')
+const groupModel = require('../models/groupModel')
 const { parseNaturalExpense } = require('../services/naturalLanguageExpenseParser')
 const { suggestCategory } = require('../services/categorySuggester')
 const logger = require('../config/logger')
 
 const listExpenses = async (req, res) => {
+  const groupIdParam = req.query.groupId
+  const groupId = groupIdParam === 'default' ? null : groupIdParam
   try {
-    const rows = await expensesModel.listForUser(req.user.id)
+    const groups = await groupModel.listForUser(req.user.id)
+    const groupIds = groups.map((g) => g._id.toString())
+    if (groupId && !groupIds.includes(groupId)) {
+      return res.status(403).json({ message: 'Not allowed for this group.' })
+    }
+    const rows = groupId
+      ? await expensesModel.listForUserOrGroups(req.user.id, [groupId], false)
+      : await expensesModel.listForUserOrGroups(req.user.id, [], true)
     logger.info('List expenses', { userId: req.user.id, count: rows.length })
     const expenses = rows.map((row) => ({
       id: row._id.toString(),
@@ -54,6 +64,11 @@ const createExpense = async (req, res) => {
     return res.status(400).json({ message: 'Amount must be a positive number.' })
   }
   try {
+    const normalizedGroupId = groupId === 'default' ? null : groupId
+    if (normalizedGroupId) {
+      const allowed = await groupModel.isMember(normalizedGroupId, req.user.id)
+      if (!allowed) return res.status(403).json({ message: 'Not allowed for this group.' })
+    }
     let finalCategory = (category || '').trim()
     let categoryConfidence = null
     if (!finalCategory) {
@@ -80,7 +95,7 @@ const createExpense = async (req, res) => {
       splits,
       category: finalCategory,
       categoryConfidence,
-      groupId,
+      groupId: normalizedGroupId,
     })
     res.status(201).json({ expense })
   } catch (error) {
@@ -92,7 +107,9 @@ const createExpense = async (req, res) => {
 const deleteExpense = async (req, res) => {
   const { id } = req.params
   try {
-    await expensesModel.deleteExpense(req.user.id, id)
+    const groups = await groupModel.listForUser(req.user.id)
+    const groupIds = groups.map((g) => g._id.toString())
+    await expensesModel.deleteExpense(req.user.id, id, groupIds)
     logger.info('Delete expense', { userId: req.user.id, expenseId: id })
     res.json({ ok: true })
   } catch (error) {
@@ -103,10 +120,15 @@ const deleteExpense = async (req, res) => {
 
 const parseNatural = async (req, res) => {
   const { input, groupId } = req.body
+  const normalizedGroupId = groupId === 'default' ? null : groupId
   if (!input || !input.trim()) {
     return res.status(400).json({ success: false, errorMessage: 'Input is required.' })
   }
   try {
+    if (normalizedGroupId) {
+      const allowed = await groupModel.isMember(normalizedGroupId, req.user.id)
+      if (!allowed) return res.status(403).json({ success: false, errorMessage: 'Not allowed for this group.' })
+    }
     const parsed = await parseNaturalExpense(input, req.user)
     if (!parsed) {
       return res
@@ -114,7 +136,9 @@ const parseNatural = async (req, res) => {
         .json({ success: false, errorMessage: 'Could not parse that description.' })
     }
 
-    const participantDocs = await participantsModel.listForUser(req.user.id)
+    const participantDocs = normalizedGroupId
+      ? await participantsModel.listForGroup(normalizedGroupId)
+      : await participantsModel.listForUser(req.user.id)
     const nameToId = new Map(
       participantDocs.map((p) => [p.name.toLowerCase(), p._id.toString()]),
     )
@@ -157,7 +181,7 @@ const parseNatural = async (req, res) => {
       splits: parsed.splits || [],
       category,
       categoryConfidence,
-      groupId: groupId || parsed.groupId || null,
+      groupId: normalizedGroupId || parsed.groupId || null,
     }
 
     return res.json({
@@ -175,10 +199,15 @@ const parseNatural = async (req, res) => {
 
 const createFromReceipt = async (req, res) => {
   const { items, groupId } = req.body
+  const normalizedGroupId = groupId === 'default' ? null : groupId
   if (!Array.isArray(items) || !items.length) {
     return res.status(400).json({ success: false, errorMessage: 'Items are required.' })
   }
   try {
+    if (normalizedGroupId) {
+      const allowed = await groupModel.isMember(normalizedGroupId, req.user.id)
+      if (!allowed) return res.status(403).json({ success: false, errorMessage: 'Not allowed for this group.' })
+    }
     const created = []
     for (const item of items) {
       const amount = Number(item.total_price || item.amount)
@@ -202,7 +231,7 @@ const createFromReceipt = async (req, res) => {
         splits: [],
         category,
         categoryConfidence,
-        groupId: groupId || null,
+        groupId: normalizedGroupId || null,
       })
       created.push(expense)
     }

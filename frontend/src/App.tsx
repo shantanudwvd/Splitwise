@@ -12,6 +12,7 @@ import type {
   SplitRuleSuggestion,
   GroupInsights,
   SuspiciousExpense,
+  Group,
 } from './types'
 import { buildSettlements, computeLedger, computeTotals, formatCurrency } from './utils/finance'
 import { AuthPage } from './pages/AuthPage'
@@ -49,7 +50,11 @@ function App() {
     amount: '',
     payerId: '',
     participants: [] as string[],
+    category: '',
+    date: '',
   })
+  const [groups, setGroups] = useState<Group[]>([])
+  const [activeGroupId, setActiveGroupId] = useState<string | null>(null)
   const [note, setNote] = useState('')
   const [parseLoading, setParseLoading] = useState(false)
   const [receiptLoading, setReceiptLoading] = useState(false)
@@ -133,6 +138,83 @@ function App() {
     [authToken],
   )
 
+  const loadGroups = useCallback(async () => {
+    try {
+      const response = await fetchJSON('/groups')
+      const list = (response.groups as Group[]) ?? []
+      setGroups(list)
+      setActiveGroupId((prev) => {
+        if (prev && list.some((g) => g.id === prev)) {
+          return prev
+        }
+        return list[0]?.id ?? null
+      })
+    } catch (error) {
+      notify((error as Error).message)
+    }
+  }, [fetchJSON, notify])
+
+  const createGroup = useCallback(
+    async (name: string) => {
+      const trimmed = name.trim()
+      if (!trimmed) {
+        notify('Add a group name.')
+        return null
+      }
+      try {
+        const response = await fetchJSON('/groups', {
+          method: 'POST',
+          body: JSON.stringify({ name: trimmed }),
+        })
+        const group = response.group as Group
+        setGroups((prev) => [group, ...prev])
+        setActiveGroupId(group.id)
+        notify(`Created group "${group.name}".`)
+        return group
+      } catch (error) {
+        notify((error as Error).message)
+        return null
+      }
+    },
+    [fetchJSON, notify],
+  )
+
+  const createInvite = useCallback(
+    async (groupId: string) => {
+      try {
+        const response = await fetchJSON(`/groups/${groupId}/invitations`, { method: 'POST' })
+        return response.invite as { code: string; expiresAt: string }
+      } catch (error) {
+        notify((error as Error).message)
+        return null
+      }
+    },
+    [fetchJSON, notify],
+  )
+
+  const acceptInvite = useCallback(
+    async (code: string) => {
+      try {
+        const response = await fetchJSON('/groups/invitations/accept', {
+          method: 'POST',
+          body: JSON.stringify({ code }),
+        })
+        const group = response.group as Group
+        setGroups((prev) => {
+          if (prev.some((g) => g.id === group.id)) return prev
+          return [group, ...prev]
+        })
+        setActiveGroupId(group.id)
+        notify(`Joined group "${group.name}".`)
+        return group
+      } catch (error) {
+        notify((error as Error).message)
+        return null
+      }
+    },
+    [fetchJSON, notify],
+  )
+
   useEffect(() => {
     const init = async () => {
       if (!authToken) {
@@ -156,12 +238,18 @@ function App() {
 
   useEffect(() => {
     if (!authToken || !currentUser) return
+    loadGroups()
+  }, [authToken, currentUser, loadGroups])
+
+  useEffect(() => {
+    if (!authToken || !currentUser) return
     const loadData = async () => {
       setDataLoading(true)
       try {
+        const groupQuery = activeGroupId ? `?groupId=${activeGroupId}` : '?groupId=default'
         const [participantsRes, expensesRes] = await Promise.all([
-          fetchJSON('/participants'),
-          fetchJSON('/expenses'),
+          fetchJSON(`/participants${groupQuery}`),
+          fetchJSON(`/expenses${groupQuery}`),
         ])
         setParticipants(participantsRes.participants ?? [])
         setExpenses(expensesRes.expenses ?? [])
@@ -177,7 +265,7 @@ function App() {
       }
     }
     loadData()
-  }, [authToken, currentUser, fetchJSON])
+  }, [authToken, currentUser, fetchJSON, activeGroupId, notify])
 
   useEffect(() => {
     if (!expenseForm.payerId && participants.length) {
@@ -230,6 +318,8 @@ function App() {
     setCurrentUser(null)
     setParticipants([])
     setExpenses([])
+    setGroups([])
+    setActiveGroupId(null)
     notify('Signed out.')
   }
 
@@ -251,7 +341,7 @@ function App() {
 
     fetchJSON('/participants', {
       method: 'POST',
-      body: JSON.stringify({ name: trimmed }),
+      body: JSON.stringify({ name: trimmed, groupId: activeGroupId }),
     })
       .then(({ participant }) => {
         setParticipants((prev) => [...prev, participant])
@@ -310,7 +400,9 @@ function App() {
       amount: Math.round(amount * 100) / 100,
       payerId: expenseForm.payerId,
       participants: involved,
-      createdAt: new Date().toISOString(),
+      category: expenseForm.category?.trim() || undefined,
+      createdAt: expenseForm.date ? new Date(expenseForm.date).toISOString() : new Date().toISOString(),
+      groupId: activeGroupId,
     }
 
     fetchJSON('/expenses', {
@@ -324,6 +416,8 @@ function App() {
           amount: '',
           payerId: prev.payerId,
           participants: [],
+          category: '',
+          date: '',
         }))
         notify('Expense saved.')
       })
@@ -352,7 +446,7 @@ function App() {
       .then(() => {
         setParticipants([])
         setExpenses([])
-        setExpenseForm({ description: '', amount: '', payerId: '', participants: [] })
+        setExpenseForm({ description: '', amount: '', payerId: '', participants: [], category: '', date: '' })
         notify('Cleared everything for this account. Start fresh.')
       })
       .catch((error) => notify((error as Error).message))
@@ -379,7 +473,7 @@ function App() {
     try {
       const response = await fetchJSON('/expenses/parse-natural', {
         method: 'POST',
-        body: JSON.stringify({ input }),
+        body: JSON.stringify({ input, groupId: activeGroupId }),
       })
       if (!response.success) {
         notify(response.errorMessage || 'Could not parse that description.')
@@ -429,7 +523,7 @@ function App() {
     try {
       const response = await fetchJSON('/expenses/from-receipt', {
         method: 'POST',
-        body: JSON.stringify({ items }),
+        body: JSON.stringify({ items, groupId: activeGroupId }),
       })
       notify('Created expenses from receipt.')
       return response.expenses as Expense[]
@@ -528,6 +622,12 @@ function App() {
         fetchSuspiciousExpenses={fetchSuspiciousExpenses}
         fetchRuleSuggestions={fetchRuleSuggestions}
         fetchGroupInsights={fetchGroupInsights}
+        groups={groups}
+        activeGroupId={activeGroupId}
+        setActiveGroupId={setActiveGroupId}
+        createGroup={createGroup}
+        createInvite={createInvite}
+        acceptInvite={acceptInvite}
       />
     </BrowserRouter>
   )
@@ -559,13 +659,22 @@ type AppRoutesProps = {
   dataLoading: boolean
   nameInput: string
   setNameInput: React.Dispatch<React.SetStateAction<string>>
-  expenseForm: { description: string; amount: string; payerId: string; participants: string[] }
+  expenseForm: {
+    description: string
+    amount: string
+    payerId: string
+    participants: string[]
+    category: string
+    date: string
+  }
   setExpenseForm: React.Dispatch<
     React.SetStateAction<{
       description: string
       amount: string
       payerId: string
       participants: string[]
+      category: string
+      date: string
     }>
   >
   handleAddParticipant: (event: FormEvent<HTMLFormElement>) => void
@@ -590,6 +699,12 @@ type AppRoutesProps = {
     groupId?: string | null,
     daysBack?: number,
   ) => Promise<SuspiciousExpense[]>
+  groups: Group[]
+  activeGroupId: string | null
+  setActiveGroupId: (value: string | null) => void
+  createGroup: (name: string) => Promise<Group | null>
+  createInvite: (groupId: string) => Promise<{ code: string; expiresAt: string } | null>
+  acceptInvite: (code: string) => Promise<Group | null>
 }
 
 type ParseNaturalResult = {
@@ -649,6 +764,12 @@ const AppRoutes = ({
   fetchRuleSuggestions,
   fetchGroupInsights,
   fetchSuspiciousExpenses,
+  groups,
+  activeGroupId,
+  setActiveGroupId,
+  createGroup,
+  createInvite,
+  acceptInvite,
 }: AppRoutesProps) => {
   const location = useLocation()
   const navigate = useNavigate()
@@ -700,7 +821,13 @@ const AppRoutes = ({
       <Route
         element={
           <RequireAuth>
-            <ProtectedLayout currentUser={currentUser} onSignOut={onSignOut} />
+            <ProtectedLayout
+              currentUser={currentUser}
+              onSignOut={onSignOut}
+              groups={groups}
+              activeGroupId={activeGroupId}
+              onGroupChange={setActiveGroupId}
+            />
           </RequireAuth>
         }
       >
@@ -721,6 +848,7 @@ const AppRoutes = ({
               formatAmount={formatAmount}
               showSettlements={preferences.showSettlements}
               fetchGroupInsights={fetchGroupInsights}
+              activeGroupId={activeGroupId}
             />
           }
         />
@@ -732,6 +860,13 @@ const AppRoutes = ({
               setNameInput={setNameInput}
               handleAddParticipant={handleAddParticipant}
               participants={participants}
+              groups={groups}
+              activeGroupId={activeGroupId}
+              onGroupChange={setActiveGroupId}
+              onCreateGroup={createGroup}
+              onCreateInvite={createInvite}
+              onAcceptInvite={acceptInvite}
+              notify={setNote}
             />
           }
         />
@@ -749,7 +884,7 @@ const AppRoutes = ({
               getName={getName}
               formatAmount={formatAmount}
               autoIncludePayer={preferences.autoIncludePayer}
-        onParseReceipt={onParseReceipt}
+              onParseReceipt={onParseReceipt}
               receiptLoading={receiptLoading}
               onCreateExpensesFromReceipt={onCreateExpensesFromReceipt}
               onParseNatural={onParseNatural}
@@ -757,6 +892,7 @@ const AppRoutes = ({
               notify={setNote}
               fetchRuleSuggestions={fetchRuleSuggestions}
               fetchSuspiciousExpenses={fetchSuspiciousExpenses}
+              activeGroupId={activeGroupId}
             />
           }
         />

@@ -20,11 +20,15 @@ const generateInsightsSummary = (insights) => {
   )}. Top category: ${topCategory}. ${payerText}`.trim()
 }
 
-const getGroupInsights = async ({ userId, groupId, startDate, endDate }) => {
+const getGroupInsights = async ({ userId, groupId, startDate, endDate, memberGroupIds = [] }) => {
   const db = getDb()
-  const match = { userId }
-  if (groupId) match.groupId = groupId
-  else match.groupId = { $in: [null, undefined] }
+  let match
+  if (groupId) {
+    if (!memberGroupIds.includes(groupId)) return { insights: null, summary: null }
+    match = { groupId }
+  } else {
+    match = { userId, groupId: { $in: [null, undefined] } }
+  }
 
   const start = normalizeDate(startDate)
   const end = normalizeDate(endDate)

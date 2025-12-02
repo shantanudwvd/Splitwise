@@ -1,9 +1,13 @@
 import React from 'react'
-import type { Expense, GroupInsights, Participant, Settlement, User } from '../types'
-import { computeTotals, isSettled } from '../utils/finance'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card'
-import { Badge } from '../components/ui/badge'
-import { Button } from '../components/ui/button'
+import { useNavigate } from 'react-router-dom'
+import type { Expense, GroupInsights, Participant, Settlement, User } from '@/types'
+import { computeTotals, isSettled } from '@/utils/finance'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { EmptyState } from '@/components/common/EmptyState'
+import { PageHeader } from '@/components/layout/PageHeader'
+import { SectionCard } from '@/components/layout/SectionCard'
+import { StatCard } from '@/components/layout/StatCard'
 
 export const DashboardPage = ({
   dataLoading,
@@ -19,6 +23,7 @@ export const DashboardPage = ({
   formatAmount,
   showSettlements,
   fetchGroupInsights,
+  activeGroupId,
 }: {
   dataLoading: boolean
   totalTracked: number
@@ -36,7 +41,9 @@ export const DashboardPage = ({
     groupId?: string | null,
     range?: { startDate?: string; endDate?: string },
   ) => Promise<{ insights: GroupInsights | null; summary: string | null }>
+  activeGroupId: string | null
 }) => {
+  const navigate = useNavigate()
   const everyoneSettled = isSettled(participants, ledger)
   const [insights, setInsights] = React.useState<GroupInsights | null>(null)
   const [summary, setSummary] = React.useState<string | null>(null)
@@ -45,186 +52,173 @@ export const DashboardPage = ({
   React.useEffect(() => {
     const run = async () => {
       setInsightsLoading(true)
-      const result = await fetchGroupInsights()
+      const result = await fetchGroupInsights(activeGroupId)
       setInsights(result.insights)
       setSummary(result.summary)
       setInsightsLoading(false)
     }
     run()
-  }, [fetchGroupInsights])
+  }, [fetchGroupInsights, activeGroupId])
+
+  const topCategory =
+    insights && Object.keys(insights.totals.byCategory).length
+      ? Object.entries(insights.totals.byCategory).sort((a, b) => b[1] - a[1])[0]?.[0]
+      : '—'
+
+  const secondaryAction = participants.length
+    ? { label: 'Reset everything', onClick: () => resetAll() }
+    : { label: 'Invite people', onClick: () => navigate('/people') }
 
   return (
-    <div className="max-w-6xl mx-auto px-4 py-6 space-y-6">
-      <Card className="bg-card/80 border-border/60 shadow-lg">
-        <CardHeader className="space-y-2">
-          <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Shared expenses</p>
-          <CardTitle className="text-3xl">Split bills without the awkward math.</CardTitle>
-          <CardDescription>
-            Track who paid, who owes, and settle up instantly. Save your group from spreadsheets and memory lapses.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex flex-wrap items-center gap-3">
-            <Button variant="outline" onClick={resetAll} disabled={dataLoading}>
-              Reset everything
-            </Button>
-            <Badge variant="secondary">Signed in as {currentUser?.name}</Badge>
-            <Badge variant="outline">{currentUser?.email}</Badge>
-          </div>
-          <div className="grid gap-3 sm:grid-cols-3">
-            <Card className="bg-background/60 border-border/70">
-              <CardContent className="pt-4">
-                <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Tracked</p>
-                <div className="text-2xl font-bold">{formatAmount(totalTracked)}</div>
-              </CardContent>
-            </Card>
-            <Card className="bg-background/60 border-border/70">
-              <CardContent className="pt-4">
-                <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">People</p>
-                <div className="text-2xl font-bold">{participants.length}</div>
-              </CardContent>
-            </Card>
-            <Card className="bg-background/60 border-border/70">
-              <CardContent className="pt-4">
-                <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Expenses</p>
-                <div className="text-2xl font-bold">{expenses.length}</div>
-              </CardContent>
-            </Card>
-          </div>
-        </CardContent>
-      </Card>
+    <div className="space-y-6">
+      <PageHeader title="Dashboard" description="Overview of your shared expenses and balances." />
 
-      <Card className="bg-card/80 border-border/60 shadow-lg">
-        <CardHeader className="flex-row items-start justify-between space-y-0">
-          <div>
-            <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Insights</p>
-            <CardTitle>Group summary</CardTitle>
+      <div className="grid gap-4 lg:grid-cols-[2fr,1.2fr]">
+        <SectionCard title="Shared expenses">
+          <div className="space-y-3">
+            <h2 className="text-lg font-semibold leading-6 md:text-xl">Split bills without the awkward math.</h2>
+            <p className="max-w-2xl text-sm text-muted-foreground">
+              Track who paid, who owes, and settle up instantly. Keep every shared cost in one clean place.
+            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button onClick={() => navigate('/expenses')}>Add expense</Button>
+              <Button variant="outline" onClick={secondaryAction.onClick} disabled={dataLoading}>
+                {secondaryAction.label}
+              </Button>
+            </div>
+            <div className="inline-flex items-center gap-2 rounded-md border border-border/60 bg-background/60 px-3 py-2 text-xs text-muted-foreground">
+              <Badge variant="secondary">{currentUser?.name ?? 'You'}</Badge>
+              {currentUser?.email ? <span>{currentUser.email}</span> : null}
+            </div>
           </div>
-          <Badge variant="outline">{insightsLoading ? 'Loading' : 'Live'}</Badge>
-        </CardHeader>
-        <CardContent className="space-y-3">
+        </SectionCard>
+
+        <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-1">
+          <StatCard label="Tracked total" value={formatAmount(totalTracked)} />
+          <StatCard label="People" value={participants.length.toString()} helperText="Active in this group" />
+          <StatCard label="Expenses" value={expenses.length.toString()} helperText="Logged so far" />
+        </div>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <SectionCard
+          title="Insights"
+          description="Group summary"
+          badge={<Badge variant="outline">{insightsLoading ? 'Loading' : 'Live'}</Badge>}
+          contentClassName="space-y-3"
+        >
           {insightsLoading ? (
             <p className="text-sm text-muted-foreground">Crunching the numbers…</p>
           ) : insights ? (
             <>
               <div className="grid gap-3 sm:grid-cols-2">
-                <Card className="bg-background/60 border-border/70">
-                  <CardContent className="pt-4">
-                    <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Overall spend</p>
-                    <div className="text-xl font-semibold">{formatAmount(insights.totals.overall)}</div>
-                  </CardContent>
-                </Card>
-                <Card className="bg-background/60 border-border/70">
-                  <CardContent className="pt-4">
-                    <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Top category</p>
-                    <div className="text-xl font-semibold">
-                      {Object.entries(insights.totals.byCategory).sort((a, b) => b[1] - a[1])[0]?.[0] || '—'}
-                    </div>
-                  </CardContent>
-                </Card>
+                <StatCard label="Overall spend" value={formatAmount(insights.totals.overall)} />
+                <StatCard label="Top category" value={topCategory} />
               </div>
               {summary ? <p className="text-sm text-muted-foreground">{summary}</p> : null}
               {Object.keys(insights.totals.byPerson).length ? (
-                <div className="overflow-hidden rounded-lg border border-border/60">
-                  <div className="grid grid-cols-3 bg-background/60 px-3 py-2 text-xs uppercase tracking-[0.1em] text-muted-foreground">
+                <div className="rounded-lg border border-border/60 bg-background/60">
+                  <div className="grid grid-cols-3 px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
                     <span>Person</span>
                     <span>Share</span>
-                    <span>Net balance</span>
+                    <span>Net</span>
                   </div>
                   {Object.entries(insights.totals.byPerson).map(([id, amount]) => (
-                    <div key={id} className="grid grid-cols-3 px-3 py-2 text-sm border-t border-border/40">
-                      <span>{getName(id)}</span>
-                      <span>{formatAmount(amount)}</span>
-                      <span>{formatAmount(insights.netBalances[id] || 0)}</span>
+                    <div key={id} className="grid grid-cols-3 border-t border-border/40 px-3 py-2 text-sm">
+                      <span className="font-medium text-foreground">{getName(id)}</span>
+                      <span className="text-muted-foreground">{formatAmount(amount)}</span>
+                      <span className="text-muted-foreground">{formatAmount(insights.netBalances[id] || 0)}</span>
                     </div>
                   ))}
                 </div>
               ) : null}
             </>
           ) : (
-            <p className="text-sm text-muted-foreground">No insights yet.</p>
+            <EmptyState title="No insights yet." description="Log a few expenses to see spending trends." />
           )}
-        </CardContent>
-      </Card>
+        </SectionCard>
 
-      <Card className="bg-card/80 border-border/60 shadow-lg">
-        <CardHeader className="flex-row items-start justify-between space-y-0">
-          <div>
-            <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Balances</p>
-            <CardTitle>Where things stand</CardTitle>
-          </div>
-          <Badge variant="outline">{dataLoading ? 'Loading…' : 'Live'}</Badge>
-        </CardHeader>
-        <CardContent className="space-y-3">
+        <SectionCard
+          title="Balances"
+          description="Where things stand"
+          badge={<Badge variant="outline">{dataLoading ? 'Loading…' : 'Live'}</Badge>}
+          contentClassName="space-y-3"
+        >
           {dataLoading ? (
             <p className="text-sm text-muted-foreground">Loading your data…</p>
           ) : participants.length ? (
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {participants.map((person) => {
-                const balance = ledger[person.id] ?? 0
-                const paid = totals.paid[person.id] ?? 0
-                const owes = totals.owes[person.id] ?? 0
-                const tone = balance > 0.009 ? 'text-emerald-200' : balance < -0.009 ? 'text-rose-200' : 'text-slate-200'
-                return (
-                  <Card key={person.id} className="bg-background/60 border-border/60">
-                    <CardContent className="pt-4 space-y-1">
+            <>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {participants.map((person) => {
+                  const balance = ledger[person.id] ?? 0
+                  const paid = totals.paid[person.id] ?? 0
+                  const owes = totals.owes[person.id] ?? 0
+                  const tone =
+                    balance > 0.009
+                      ? 'text-emerald-200'
+                      : balance < -0.009
+                        ? 'text-rose-200'
+                        : 'text-muted-foreground'
+                  return (
+                    <div
+                      key={person.id}
+                      className="rounded-lg border border-border/60 bg-background/50 p-3 shadow-sm"
+                    >
                       <div className="flex items-center justify-between">
                         <span className="font-semibold">{person.name}</span>
                         <Badge variant="outline">{formatAmount(balance)}</Badge>
                       </div>
-                      <p className={`text-sm ${tone}`}>
+                      <p className={`text-xs ${tone}`}>
                         {balance > 0.009 ? 'They are owed' : balance < -0.009 ? 'They owe' : 'Settled'}
                       </p>
                       <p className="text-xs text-muted-foreground">
                         Paid {formatAmount(paid)} · Share {formatAmount(owes)}
                       </p>
-                    </CardContent>
-                  </Card>
-                )
-              })}
-            </div>
+                    </div>
+                  )
+                })}
+              </div>
+              <div className="space-y-2">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                  Settle up
+                </p>
+                {!showSettlements ? (
+                  <p className="text-sm text-muted-foreground">Settlements are hidden in your preferences.</p>
+                ) : everyoneSettled ? (
+                  <p className="text-sm text-muted-foreground">Everyone is square. 🎉</p>
+                ) : settlements.length ? (
+                  <div className="space-y-2">
+                    {settlements.map((settlement) => (
+                      <div
+                        key={`${settlement.fromId}-${settlement.toId}`}
+                        className="rounded-lg border border-border/50 bg-background/40 p-3"
+                      >
+                        <div className="flex items-center justify-between text-sm">
+                          <div>
+                            <p className="text-xs uppercase tracking-[0.12em] text-muted-foreground">From</p>
+                            <span className="font-semibold">{getName(settlement.fromId)}</span>
+                          </div>
+                          <div className="text-right">
+                            <p className="text-xs uppercase tracking-[0.12em] text-muted-foreground">To</p>
+                            <span className="font-semibold">{getName(settlement.toId)}</span>
+                          </div>
+                        </div>
+                        <div className="mt-2 text-right text-base font-semibold text-amber-200">
+                          {formatAmount(settlement.amount)}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-sm text-muted-foreground">Add expenses to see how to settle up.</p>
+                )}
+              </div>
+            </>
           ) : (
-            <p className="text-sm text-muted-foreground">Add people to calculate balances.</p>
+            <EmptyState title="Add people to calculate balances." />
           )}
-
-          <div className="flex items-center justify-between pt-2">
-            <div>
-              <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Settle up</p>
-              <CardTitle className="text-lg">Recommended transfers</CardTitle>
-            </div>
-          </div>
-          {!showSettlements ? (
-            <p className="text-sm text-muted-foreground">Settlements are hidden in your preferences.</p>
-          ) : dataLoading ? (
-            <p className="text-sm text-muted-foreground">Calculating…</p>
-          ) : everyoneSettled ? (
-            <p className="text-sm text-muted-foreground">Everyone is square. 🎉</p>
-          ) : settlements.length ? (
-            <div className="space-y-2">
-              {settlements.map((settlement) => (
-                <Card key={`${settlement.fromId}-${settlement.toId}`} className="bg-background/50 border-border/50">
-                  <CardContent className="pt-3 grid grid-cols-3 gap-2 items-center">
-                    <div>
-                      <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">From</p>
-                      <div className="font-semibold">{getName(settlement.fromId)}</div>
-                    </div>
-                    <div className="text-center">
-                      <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Amount</p>
-                      <div className="font-bold text-amber-200">{formatAmount(settlement.amount)}</div>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">To</p>
-                      <div className="font-semibold">{getName(settlement.toId)}</div>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          ) : (
-            <p className="text-sm text-muted-foreground">Add expenses to see how to settle up.</p>
-          )}
-        </CardContent>
-      </Card>
+        </SectionCard>
+      </div>
     </div>
   )
 }

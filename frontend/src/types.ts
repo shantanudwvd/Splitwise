@@ -82,3 +82,10 @@ export type SuspiciousExpense = {
   reason: string
   severity: 'low' | 'medium' | 'high'
 }
+
+export type Group = {
+  id: string
+  name: string
+  ownerId: string
+  memberCount: number
+}
