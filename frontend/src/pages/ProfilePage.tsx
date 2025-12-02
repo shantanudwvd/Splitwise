@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card'
 import { Badge } from '../components/ui/badge'
 import { Label } from '../components/ui/label'
 import { Input } from '../components/ui/input'
+import { Button } from '../components/ui/button'
 
 const currencyOptions = ['USD', 'EUR', 'GBP', 'INR', 'CAD', 'AUD', 'JPY', 'CHF', 'ZAR']
 
@@ -19,23 +20,61 @@ export const ProfilePage = ({
 }) => {
   const [rates, setRates] = React.useState<Record<string, number>>({})
   const [ratesDate, setRatesDate] = React.useState<string | null>(null)
+  const [ratesUpdatedAt, setRatesUpdatedAt] = React.useState<number | null>(null)
+  const [loadingRates, setLoadingRates] = React.useState(false)
 
-  React.useEffect(() => {
-    const fetchRates = async () => {
+  const loadRates = React.useCallback(
+    async (force = false) => {
+      const cacheKey = 'fx-rates-cache'
+      const staleMs = 10 * 60 * 1000 // 10 minutes
+      if (!force) {
+        const cachedRaw = typeof window !== 'undefined' ? window.localStorage.getItem(cacheKey) : null
+        if (cachedRaw) {
+          try {
+            const cached = JSON.parse(cachedRaw) as { rates: Record<string, number>; date: string; ts: number }
+            if (Date.now() - cached.ts < staleMs) {
+              setRates(cached.rates)
+              setRatesDate(cached.date)
+              setRatesUpdatedAt(cached.ts)
+              return
+            }
+          } catch {
+            // ignore cache parse errors
+          }
+        }
+      }
+
+      setLoadingRates(true)
       try {
         const res = await fetch(
           `https://api.frankfurter.app/latest?from=USD&to=${currencyOptions.filter((c) => c !== 'USD').join(',')}`,
         )
         const data = await res.json()
         if (data?.rates) {
-          setRates({ USD: 1, ...data.rates })
+          const next = { USD: 1, ...data.rates }
+          setRates(next)
           setRatesDate(data.date ?? null)
+          setRatesUpdatedAt(Date.now())
+          if (typeof window !== 'undefined') {
+            window.localStorage.setItem(
+              cacheKey,
+              JSON.stringify({ rates: next, date: data.date ?? null, ts: Date.now() }),
+            )
+          }
         }
       } catch (error) {
         console.warn('Could not load currency rates', error)
+      } finally {
+        setLoadingRates(false)
       }
-    }
-    fetchRates()
+    },
+    [],
+  )
+
+  React.useEffect(() => {
+    loadRates()
+    const interval = setInterval(() => loadRates(true), 10 * 60 * 1000)
+    return () => clearInterval(interval)
   }, [])
 
   return (
@@ -60,12 +99,12 @@ export const ProfilePage = ({
 
           <div className="space-y-3">
             <div className="space-y-1">
-              <Label htmlFor="currency">Currency</Label>
-              <select
-                id="currency"
-                className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground"
-                value={preferences.currency}
-                onChange={(event) => setPreferences((prev) => ({ ...prev, currency: event.target.value }))}
+            <Label htmlFor="currency">Currency</Label>
+            <select
+              id="currency"
+              className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground"
+              value={preferences.currency}
+              onChange={(event) => setPreferences((prev) => ({ ...prev, currency: event.target.value }))}
               >
                 {currencyOptions.map((code) => (
                   <option key={code} value={code}>
@@ -76,6 +115,24 @@ export const ProfilePage = ({
               <p className="text-xs text-muted-foreground">
                 Live rates powered by frankfurter.app{ratesDate ? ` · ${ratesDate}` : ''}.
               </p>
+              <div className="flex items-center gap-2">
+                <Button variant="outline" size="sm" onClick={() => loadRates(true)} disabled={loadingRates}>
+                  {loadingRates ? 'Refreshing…' : 'Refresh rates'}
+                </Button>
+                {ratesUpdatedAt ? (
+                  <span className="text-xs text-muted-foreground">
+                    Updated {new Date(ratesUpdatedAt).toLocaleTimeString()}
+                  </span>
+                ) : null}
+              </div>
+              <div className="grid gap-2 rounded-lg border border-border/60 bg-background/40 p-3 sm:grid-cols-2">
+                {Object.entries(rates).map(([code, rate]) => (
+                  <div key={code} className="flex items-center justify-between text-sm">
+                    <span className="font-semibold">{code}</span>
+                    <span className="text-muted-foreground">{rate.toFixed(4)}</span>
+                  </div>
+                ))}
+              </div>
             </div>
 
             <div className="space-y-2">
