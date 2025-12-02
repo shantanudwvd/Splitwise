@@ -12,6 +12,7 @@ import type {
   ReceiptItem,
   SplitRuleSuggestion,
   GroupInsights,
+  SuspiciousExpense,
 } from './types'
 import { buildSettlements, computeLedger, computeTotals, formatCurrency } from './utils/finance'
 import { AuthPage } from './pages/AuthPage'
@@ -468,6 +469,20 @@ function App() {
     }
   }
 
+  const fetchSuspiciousExpenses = async (groupId: string | null = null, daysBack?: number) => {
+    const params = new URLSearchParams()
+    if (daysBack) params.append('daysBack', daysBack.toString())
+    const qs = params.toString()
+    try {
+      const id = groupId || 'default'
+      const response = await fetchJSON(`/groups/${id}/suspicious-expenses${qs ? `?${qs}` : ''}`)
+      return (response.flags ?? []) as SuspiciousExpense[]
+    } catch (error) {
+      notify((error as Error).message)
+      return []
+    }
+  }
+
   return (
     <BrowserRouter>
       <Toast message={note} onClose={() => setNote('')} />
@@ -508,6 +523,7 @@ function App() {
         onParseReceipt={parseReceipt}
         receiptLoading={receiptLoading}
         onCreateExpensesFromReceipt={createExpensesFromReceipt}
+        fetchSuspiciousExpenses={fetchSuspiciousExpenses}
         fetchRuleSuggestions={fetchRuleSuggestions}
       />
     </BrowserRouter>
@@ -567,6 +583,10 @@ type AppRoutesProps = {
     insights: GroupInsights | null
     summary: string | null
   }>
+  fetchSuspiciousExpenses: (
+    groupId?: string | null,
+    daysBack?: number,
+  ) => Promise<SuspiciousExpense[]>
 }
 
 type ParseNaturalResult = {
@@ -625,6 +645,7 @@ const AppRoutes = ({
   onCreateExpensesFromReceipt,
   fetchRuleSuggestions,
   fetchGroupInsights,
+  fetchSuspiciousExpenses,
 }: AppRoutesProps) => {
   const location = useLocation()
   const navigate = useNavigate()
@@ -729,10 +750,11 @@ const AppRoutes = ({
         receiptLoading={receiptLoading}
         onCreateExpensesFromReceipt={onCreateExpensesFromReceipt}
         onParseNatural={onParseNatural}
-        parseLoading={parseLoading}
-        notify={setNote}
-        fetchRuleSuggestions={fetchRuleSuggestions}
-        fetchGroupInsights={fetchGroupInsights}
+              parseLoading={parseLoading}
+              notify={setNote}
+              fetchRuleSuggestions={fetchRuleSuggestions}
+              fetchGroupInsights={fetchGroupInsights}
+              fetchSuspiciousExpenses={fetchSuspiciousExpenses}
             />
           }
         />

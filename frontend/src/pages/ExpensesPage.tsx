@@ -1,5 +1,12 @@
 import React, { type FormEvent } from 'react'
-import type { Expense, Participant, ReceiptItem, Receipt, SplitRuleSuggestion } from '../types'
+import type {
+  Expense,
+  Participant,
+  ReceiptItem,
+  Receipt,
+  SplitRuleSuggestion,
+  SuspiciousExpense,
+} from '../types'
 import { formatDate } from '../utils/finance'
 
 type Props = {
@@ -29,6 +36,7 @@ type Props = {
     items: Array<ReceiptItem & { participants: string[] }>,
   ) => Promise<Expense[]>
   fetchRuleSuggestions: (groupId?: string | null) => Promise<SplitRuleSuggestion[]>
+  fetchSuspiciousExpenses: (groupId?: string | null, daysBack?: number) => Promise<SuspiciousExpense[]>
 }
 
 type ParseResult = {
@@ -64,10 +72,13 @@ export const ExpensesPage = ({
   receiptLoading,
   onCreateExpensesFromReceipt,
   fetchRuleSuggestions,
+  fetchSuspiciousExpenses,
 }: Props) => {
   const [naturalInput, setNaturalInput] = React.useState('')
   const [receipt, setReceipt] = React.useState<{ items: (ReceiptItem & { participants: string[] })[] } | null>(null)
   const [suggestions, setSuggestions] = React.useState<SplitRuleSuggestion[]>([])
+  const [flags, setFlags] = React.useState<SuspiciousExpense[]>([])
+  const [checking, setChecking] = React.useState(false)
 
   React.useEffect(() => {
     fetchRuleSuggestions()
@@ -144,6 +155,14 @@ export const ExpensesPage = ({
     notify(`Dismissed rule: ${rule.ruleName}`)
   }
 
+  const checkSuspicious = async () => {
+    setChecking(true)
+    const res = await fetchSuspiciousExpenses()
+    setFlags(res)
+    setChecking(false)
+    if (res.length === 0) notify('No suspicious expenses found.')
+  }
+
   return (
     <div className="page">
       <section className="panel">
@@ -183,6 +202,33 @@ export const ExpensesPage = ({
           <label htmlFor="receipt-file">Or upload a receipt</label>
           <input id="receipt-file" type="file" accept="image/*,.pdf" onChange={handleReceiptUpload} />
           {receiptLoading ? <p className="helper small">Parsing receipt…</p> : null}
+        </div>
+
+        <div className="panel slim">
+          <div className="panel__head">
+            <div>
+              <p className="eyebrow">Quality</p>
+              <h3>Check for mistakes</h3>
+            </div>
+            <button type="button" className="ghost" onClick={checkSuspicious} disabled={checking}>
+              {checking ? 'Checking…' : 'Scan'}
+            </button>
+          </div>
+          {flags.length ? (
+            <ul className="suggestion-list">
+              {flags.map((flag) => (
+                <li key={flag.expenseId} className={`suggestion-card severity-${flag.severity}`}>
+                  <div className="suggestion-meta">
+                    <div className="suggestion-title">Expense {flag.expenseId}</div>
+                    <div className="suggestion-desc">{flag.reason}</div>
+                  </div>
+                  <span className={`badge badge--${flag.severity}`}>{flag.severity}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="empty">No flags yet.</p>
+          )}
         </div>
 
         <section className="panel">

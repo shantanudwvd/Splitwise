@@ -76,3 +76,9 @@ export type GroupInsights = {
   }
   netBalances: Record<string, number>
 }
+
+export type SuspiciousExpense = {
+  expenseId: string
+  reason: string
+  severity: 'low' | 'medium' | 'high'
+}
