@@ -10,6 +10,12 @@ export type Expense = {
   payerId: string
   participants: string[]
   createdAt: string
+  currency?: string
+  splitType?: string
+  splits?: Array<{ userId: string; shareAmount: number }>
+  category?: string
+  categoryConfidence?: number | null
+  groupId?: string | null
 }
 
 export type Settlement = {

@@ -16,7 +16,9 @@ const createExpense = async (payload) => {
     currency: payload.currency || 'USD',
     splitType: payload.splitType || 'equal',
     splits: payload.splits || [],
-    category: payload.category || 'General',
+    category: payload.category || 'Other',
+    categoryConfidence:
+      typeof payload.categoryConfidence === 'number' ? payload.categoryConfidence : null,
     groupId: payload.groupId || null,
     createdAt: payload.createdAt ? new Date(payload.createdAt) : new Date(),
     updatedAt: new Date(),
@@ -32,6 +34,7 @@ const createExpense = async (payload) => {
     splitType: doc.splitType,
     splits: doc.splits,
     category: doc.category,
+    categoryConfidence: doc.categoryConfidence,
     groupId: doc.groupId,
     createdAt: doc.createdAt.toISOString(),
     updatedAt: doc.updatedAt.toISOString(),

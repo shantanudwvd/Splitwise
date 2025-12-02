@@ -38,6 +38,7 @@ type ParseResult = {
     payerId?: string
     participantIds?: string[]
     category?: string
+    categoryConfidence?: number
     splitType?: string
   }
   unresolvedParticipants?: string[]

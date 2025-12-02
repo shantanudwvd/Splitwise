@@ -1,6 +1,7 @@
 const expensesModel = require('../models/expenseModel')
 const participantsModel = require('../models/participantModel')
 const { parseNaturalExpense } = require('../services/naturalLanguageExpenseParser')
+const { suggestCategory } = require('../services/categorySuggester')
 const logger = require('../config/logger')
 
 const listExpenses = async (req, res) => {
@@ -16,7 +17,9 @@ const listExpenses = async (req, res) => {
       currency: row.currency || 'USD',
       splitType: row.splitType || 'equal',
       splits: row.splits || [],
-      category: row.category || 'General',
+      category: row.category || 'Other',
+      categoryConfidence:
+        typeof row.categoryConfidence === 'number' ? row.categoryConfidence : null,
       groupId: row.groupId || null,
       createdAt: row.createdAt?.toISOString?.() || row.createdAt,
       updatedAt: row.updatedAt?.toISOString?.() || row.updatedAt,
@@ -29,8 +32,18 @@ const listExpenses = async (req, res) => {
 }
 
 const createExpense = async (req, res) => {
-  const { description, amount, payerId, participants, createdAt, currency, splitType, splits, category, groupId } =
-    req.body
+  const {
+    description,
+    amount,
+    payerId,
+    participants,
+    createdAt,
+    currency,
+    splitType,
+    splits,
+    category,
+    groupId,
+  } = req.body
   if (!description || !amount || !payerId || !Array.isArray(participants)) {
     return res
       .status(400)
@@ -41,6 +54,20 @@ const createExpense = async (req, res) => {
     return res.status(400).json({ message: 'Amount must be a positive number.' })
   }
   try {
+    let finalCategory = (category || '').trim()
+    let categoryConfidence = null
+    if (!finalCategory) {
+      const suggestion = await suggestCategory({
+        description,
+        amount: cleanAmount,
+        groupName: groupId,
+      })
+      finalCategory = suggestion.category
+      categoryConfidence = suggestion.confidence
+    } else {
+      categoryConfidence = 1
+    }
+
     const expense = await expensesModel.createExpense({
       description: description.trim(),
       amount: cleanAmount,
@@ -51,7 +78,8 @@ const createExpense = async (req, res) => {
       currency,
       splitType,
       splits,
-      category,
+      category: finalCategory,
+      categoryConfidence,
       groupId,
     })
     res.status(201).json({ expense })
@@ -106,6 +134,19 @@ const parseNatural = async (req, res) => {
     }
     if (!payerId) payerId = req.user.id
 
+    let category = parsed.category || 'Other'
+    let categoryConfidence = null
+    if (!parsed.category) {
+      const suggestion = await suggestCategory({
+        description: parsed.description,
+        amount: parsed.amount,
+        merchantName: parsed.merchantName,
+        groupName: parsed.groupName,
+      })
+      category = suggestion.category
+      categoryConfidence = suggestion.confidence
+    }
+
     const normalizedExpense = {
       description: parsed.description,
       amount: parsed.amount,
@@ -114,7 +155,8 @@ const parseNatural = async (req, res) => {
       participantIds: resolvedParticipants.map((p) => p.id),
       splitType: parsed.splitType || 'equal',
       splits: parsed.splits || [],
-      category: parsed.category || 'General',
+      category,
+      categoryConfidence,
       groupId: groupId || parsed.groupId || null,
     }
 
@@ -142,6 +184,13 @@ const createFromReceipt = async (req, res) => {
       const amount = Number(item.total_price || item.amount)
       if (!Number.isFinite(amount) || amount <= 0) continue
       const participants = Array.isArray(item.participants) ? item.participants : []
+      const suggestion = await suggestCategory({
+        merchantName: item.merchantName || item.merchant_name,
+        description: item.name,
+        amount,
+      })
+      const category = item.category || suggestion.category
+      const categoryConfidence = item.category ? 1 : suggestion.confidence
       const expense = await expensesModel.createExpense({
         description: item.name || 'Receipt item',
         amount,
@@ -151,7 +200,8 @@ const createFromReceipt = async (req, res) => {
         currency: item.currency || 'USD',
         splitType: 'equal',
         splits: [],
-        category: item.category || 'Receipt',
+        category,
+        categoryConfidence,
         groupId: groupId || null,
       })
       created.push(expense)

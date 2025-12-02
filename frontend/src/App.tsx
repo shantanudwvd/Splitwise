@@ -539,6 +539,7 @@ type ParseNaturalResult = {
     payerId?: string
     participantIds?: string[]
     category?: string
+    categoryConfidence?: number
     splitType?: string
   }
   resolvedParticipants?: { id: string; name: string }[]

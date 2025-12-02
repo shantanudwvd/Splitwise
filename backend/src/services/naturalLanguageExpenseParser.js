@@ -74,7 +74,7 @@ const normalize = (raw, currentUser) => {
     participants,
     splitType: raw.split_type || 'equal',
     splits: Array.isArray(raw.splits) ? raw.splits : [],
-    category: raw.category || 'General',
+    category: raw.category || 'Other',
     groupId: raw.group_name || null,
   }
 }
