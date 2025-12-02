@@ -1,0 +1,173 @@
+const expensesModel = require('../models/expenseModel')
+const participantsModel = require('../models/participantModel')
+const { parseNaturalExpense } = require('../services/naturalLanguageExpenseParser')
+const logger = require('../config/logger')
+
+const listExpenses = async (req, res) => {
+  try {
+    const rows = await expensesModel.listForUser(req.user.id)
+    logger.info('List expenses', { userId: req.user.id, count: rows.length })
+    const expenses = rows.map((row) => ({
+      id: row._id.toString(),
+      description: row.description,
+      amount: Number(row.amount),
+      payerId: row.payerId,
+      participants: row.participants || [],
+      currency: row.currency || 'USD',
+      splitType: row.splitType || 'equal',
+      splits: row.splits || [],
+      category: row.category || 'General',
+      groupId: row.groupId || null,
+      createdAt: row.createdAt?.toISOString?.() || row.createdAt,
+      updatedAt: row.updatedAt?.toISOString?.() || row.updatedAt,
+    }))
+    res.json({ expenses })
+  } catch (error) {
+    logger.error('List expenses error', { error })
+    res.status(500).json({ message: 'Could not load expenses.' })
+  }
+}
+
+const createExpense = async (req, res) => {
+  const { description, amount, payerId, participants, createdAt, currency, splitType, splits, category, groupId } =
+    req.body
+  if (!description || !amount || !payerId || !Array.isArray(participants)) {
+    return res
+      .status(400)
+      .json({ message: 'Description, amount, payer, and participants required.' })
+  }
+  const cleanAmount = Number(amount)
+  if (!Number.isFinite(cleanAmount) || cleanAmount <= 0) {
+    return res.status(400).json({ message: 'Amount must be a positive number.' })
+  }
+  try {
+    const expense = await expensesModel.createExpense({
+      description: description.trim(),
+      amount: cleanAmount,
+      payerId,
+      participants,
+      userId: req.user.id,
+      createdAt,
+      currency,
+      splitType,
+      splits,
+      category,
+      groupId,
+    })
+    res.status(201).json({ expense })
+  } catch (error) {
+    logger.error('Create expense error', { error })
+    res.status(500).json({ message: 'Could not save expense.' })
+  }
+}
+
+const deleteExpense = async (req, res) => {
+  const { id } = req.params
+  try {
+    await expensesModel.deleteExpense(req.user.id, id)
+    logger.info('Delete expense', { userId: req.user.id, expenseId: id })
+    res.json({ ok: true })
+  } catch (error) {
+    logger.error('Delete expense error', { error })
+    res.status(500).json({ message: 'Could not delete expense.' })
+  }
+}
+
+const parseNatural = async (req, res) => {
+  const { input, groupId } = req.body
+  if (!input || !input.trim()) {
+    return res.status(400).json({ success: false, errorMessage: 'Input is required.' })
+  }
+  try {
+    const parsed = await parseNaturalExpense(input, req.user)
+    if (!parsed) {
+      return res
+        .status(400)
+        .json({ success: false, errorMessage: 'Could not parse that description.' })
+    }
+
+    const participantDocs = await participantsModel.listForUser(req.user.id)
+    const nameToId = new Map(
+      participantDocs.map((p) => [p.name.toLowerCase(), p._id.toString()]),
+    )
+
+    const resolvedParticipants = []
+    const unresolvedParticipants = []
+    parsed.participants.forEach((name) => {
+      const id = nameToId.get(name.toLowerCase())
+      if (id) resolvedParticipants.push({ id, name })
+      else unresolvedParticipants.push(name)
+    })
+
+    let payerId = parsed.payerId
+    if (!payerId && parsed.payerName) {
+      const id = nameToId.get(parsed.payerName.toLowerCase())
+      if (id) payerId = id
+    }
+    if (!payerId) payerId = req.user.id
+
+    const normalizedExpense = {
+      description: parsed.description,
+      amount: parsed.amount,
+      currency: parsed.currency || 'USD',
+      payerId,
+      participantIds: resolvedParticipants.map((p) => p.id),
+      splitType: parsed.splitType || 'equal',
+      splits: parsed.splits || [],
+      category: parsed.category || 'General',
+      groupId: groupId || parsed.groupId || null,
+    }
+
+    return res.json({
+      success: true,
+      parsedExpense: normalizedExpense,
+      resolvedParticipants,
+      unresolvedParticipants,
+      raw: parsed.raw,
+    })
+  } catch (error) {
+    logger.error('parseNatural error', { error })
+    res.status(500).json({ success: false, errorMessage: 'Failed to parse expense.' })
+  }
+}
+
+const createFromReceipt = async (req, res) => {
+  const { items, groupId } = req.body
+  if (!Array.isArray(items) || !items.length) {
+    return res.status(400).json({ success: false, errorMessage: 'Items are required.' })
+  }
+  try {
+    const created = []
+    for (const item of items) {
+      const amount = Number(item.total_price || item.amount)
+      if (!Number.isFinite(amount) || amount <= 0) continue
+      const participants = Array.isArray(item.participants) ? item.participants : []
+      const expense = await expensesModel.createExpense({
+        description: item.name || 'Receipt item',
+        amount,
+        payerId: item.payerId || req.user.id,
+        participants: participants.length ? participants : [req.user.id],
+        userId: req.user.id,
+        currency: item.currency || 'USD',
+        splitType: 'equal',
+        splits: [],
+        category: item.category || 'Receipt',
+        groupId: groupId || null,
+      })
+      created.push(expense)
+    }
+    logger.info('Create expenses from receipt', { userId: req.user.id, count: created.length })
+    res.json({ success: true, expenses: created })
+  } catch (error) {
+    logger.error('Create from receipt error', { error })
+    res.status(500).json({ success: false, errorMessage: 'Failed to create expenses.' })
+  }
+}
+
+module.exports = {
+  listExpenses,
+  createExpense,
+  deleteExpense,
+  parseNatural,
+  createFromReceipt,
+}

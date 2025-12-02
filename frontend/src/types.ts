@@ -1,0 +1,52 @@
+export type Participant = {
+  id: string
+  name: string
+}
+
+export type Expense = {
+  id: string
+  description: string
+  amount: number
+  payerId: string
+  participants: string[]
+  createdAt: string
+}
+
+export type Settlement = {
+  fromId: string
+  toId: string
+  amount: number
+}
+
+export type User = {
+  id: string
+  name: string
+  email: string
+}
+
+export type Preferences = {
+  currency: string
+  autoIncludePayer: boolean
+  showSettlements: boolean
+  notificationsEnabled: boolean
+}
+
+export type ReceiptItem = {
+  id: string
+  name: string
+  quantity: number
+  unit_price: number
+  total_price: number
+}
+
+export type Receipt = {
+  merchant_name: string | null
+  date: string | null
+  currency: string
+  items: ReceiptItem[]
+  subtotal: number
+  tax: number
+  tip: number
+  fees: number
+  total: number
+}
