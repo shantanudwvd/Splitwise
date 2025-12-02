@@ -1,14 +1,14 @@
 import React, { type FormEvent } from 'react'
-import type {
-  Expense,
-  Participant,
-  ReceiptItem,
-  Receipt,
-  SplitRuleSuggestion,
-  SuspiciousExpense,
-  GroupInsights,
-} from '../types'
+import type { Expense, Participant, ReceiptItem, Receipt, SplitRuleSuggestion, SuspiciousExpense } from '../types'
 import { formatDate } from '../utils/finance'
+import { Button } from '../components/ui/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs'
+import { Input } from '../components/ui/input'
+import { Textarea } from '../components/ui/textarea'
+import { Label } from '../components/ui/label'
+import { Badge } from '../components/ui/badge'
+import { Alert, AlertDescription, AlertTitle } from '../components/ui/alert'
 
 type Props = {
   participants: Participant[]
@@ -80,7 +80,7 @@ export const ExpensesPage = ({
   const [suggestions, setSuggestions] = React.useState<SplitRuleSuggestion[]>([])
   const [flags, setFlags] = React.useState<SuspiciousExpense[]>([])
   const [checking, setChecking] = React.useState(false)
-  const [view, setView] = React.useState<'capture' | 'summary'>('capture')
+  const [tab, setTab] = React.useState<'capture' | 'quality'>('capture')
 
   React.useEffect(() => {
     fetchRuleSuggestions()
@@ -130,10 +130,10 @@ export const ExpensesPage = ({
       const items = prev.items.map((item) => {
         if (item.id !== itemId) return item
         const isSelected = item.participants.includes(participantId)
-        const participants = isSelected
+        const participantsList = isSelected
           ? item.participants.filter((id) => id !== participantId)
           : [...item.participants, participantId]
-        return { ...item, participants }
+        return { ...item, participants: participantsList }
       })
       return { ...prev, items }
     })
@@ -166,336 +166,411 @@ export const ExpensesPage = ({
   }
 
   return (
-    <div className="page">
-      <section className="panel">
-        <div className="panel__head">
-          <div>
-            <p className="eyebrow">Log</p>
-            <h2>Add an expense</h2>
-            <p className="helper">Start with natural language or upload a receipt, then review and save.</p>
+    <div className="max-w-6xl mx-auto px-4 py-6 space-y-6">
+      <Card className="bg-card/80 border-border/60 shadow-lg">
+        <CardHeader className="flex-row items-start justify-between space-y-0">
+          <div className="space-y-1">
+            <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Log</p>
+            <CardTitle>Add an expense</CardTitle>
+            <CardDescription>Start with natural language or upload a receipt, then review and save.</CardDescription>
           </div>
-          <div className="pill-switch">
-            <button
-              type="button"
-              className={`pill ${view === 'capture' ? 'active' : ''}`}
-              onClick={() => setView('capture')}
-            >
-              Capture
-            </button>
-            <button
-              type="button"
-              className={`pill ${view === 'summary' ? 'active' : ''}`}
-              onClick={() => setView('summary')}
-            >
-              Quality
-            </button>
-          </div>
-        </div>
-
-        {view === 'capture' ? (
-          <div className="split-grid">
-            <div className="card">
-              <div className="card__head">
-                <div>
-                  <p className="eyebrow">Natural language</p>
-                  <h3>Describe the expense</h3>
-                </div>
-                <span className="badge badge--amber">AI</span>
-              </div>
-              <textarea
-                id="natural-text"
-                rows={3}
-                placeholder="I paid ₹5000 for Goa Airbnb for 3 nights, split equally between me, Rahul and Neha"
-                value={naturalInput}
-                onChange={(event) => setNaturalInput(event.target.value)}
-              />
-              <div className="inline-form__controls">
-                <button type="button" className="ghost" onClick={() => setNaturalInput('')}>
-                  Clear
-                </button>
-                <button type="button" className="primary" onClick={handleParse} disabled={parseLoading}>
-                  {parseLoading ? 'Parsing…' : 'Parse to form'}
-                </button>
+          <Badge variant="outline" className="text-amber-200 border-amber-400/50">
+            Split
+          </Badge>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <Tabs value={tab} onValueChange={(v: string) => setTab(v as 'capture' | 'quality')}>
+            <div className="flex items-center justify-between mb-2">
+              <TabsList>
+                <TabsTrigger value="capture">Capture</TabsTrigger>
+                <TabsTrigger value="quality">Quality</TabsTrigger>
+              </TabsList>
+              <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                <Badge variant="outline">AI</Badge>
+                <span>Natural language + receipts</span>
               </div>
             </div>
-
-            <div className="card">
-              <div className="card__head">
-                <div>
-                  <p className="eyebrow">Receipt</p>
-                  <h3>Upload a file</h3>
-                </div>
-                {receiptLoading ? <span className="badge">Parsing…</span> : null}
-              </div>
-              <p className="helper">Images or PDFs welcome. We’ll pull items and totals for you.</p>
-              <input id="receipt-file" type="file" accept="image/*,.pdf" onChange={handleReceiptUpload} />
-              {receipt ? (
-                <div className="helper small">Loaded {receipt.items.length} items. Assign people below.</div>
-              ) : null}
-            </div>
-          </div>
-        ) : (
-          <div className="split-grid">
-            <div className="card">
-              <div className="card__head">
-                <div>
-                  <p className="eyebrow">Check for mistakes</p>
-                  <h3>Anomaly scan</h3>
-                </div>
-                <button type="button" className="ghost" onClick={checkSuspicious} disabled={checking}>
-                  {checking ? 'Scanning…' : 'Run scan'}
-                </button>
-              </div>
-              {flags.length ? (
-                <ul className="suggestion-list">
-                  {flags.map((flag) => (
-                    <li key={flag.expenseId} className={`suggestion-card severity-${flag.severity}`}>
-                      <div className="suggestion-meta">
-                        <div className="suggestion-title">Expense {flag.expenseId}</div>
-                        <div className="suggestion-desc">{flag.reason}</div>
+            <TabsContent value="capture">
+              <div className="grid gap-3 md:grid-cols-2">
+                <Card className="bg-background/60">
+                  <CardHeader className="pb-2">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
+                          Natural language
+                        </p>
+                        <CardTitle className="text-lg">Describe the expense</CardTitle>
                       </div>
-                      <span className={`badge badge--${flag.severity}`}>{flag.severity}</span>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="empty">No flags yet. We’ll highlight outliers, duplicates, and missing info.</p>
-              )}
-            </div>
+                      <Badge variant="secondary">AI</Badge>
+                    </div>
+                  </CardHeader>
+                  <CardContent className="space-y-3 pt-0">
+                    <Textarea
+                      id="natural-text"
+                      placeholder="I paid ₹5000 for Goa Airbnb for 3 nights, split equally between me, Rahul and Neha"
+                      value={naturalInput}
+                      onChange={(event) => setNaturalInput(event.target.value)}
+                    />
+                    <div className="flex gap-2 justify-end">
+                      <Button variant="ghost" onClick={() => setNaturalInput('')}>
+                        Clear
+                      </Button>
+                      <Button onClick={handleParse} disabled={parseLoading}>
+                        {parseLoading ? 'Parsing…' : 'Parse to form'}
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
 
-            <div className="card">
-              <div className="card__head">
-                <div>
-                  <p className="eyebrow">Smart suggestions</p>
-                  <h3>Split rules</h3>
-                </div>
-                <span className="badge">Beta</span>
+                <Card className="bg-background/60">
+                  <CardHeader className="pb-2">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Receipt</p>
+                        <CardTitle className="text-lg">Upload a file</CardTitle>
+                        <CardDescription>Images or PDFs welcome. We’ll pull items and totals for you.</CardDescription>
+                      </div>
+                      {receiptLoading ? <Badge variant="outline">Parsing…</Badge> : null}
+                    </div>
+                  </CardHeader>
+                  <CardContent className="space-y-3 pt-0">
+                    <Input id="receipt-file" type="file" accept="image/*,.pdf" onChange={handleReceiptUpload} />
+                    {receipt ? (
+                      <p className="text-xs text-muted-foreground">
+                        Loaded {receipt.items.length} items. Assign people below.
+                      </p>
+                    ) : null}
+                  </CardContent>
+                </Card>
               </div>
-              {suggestions.length ? (
-                <ul className="suggestion-list">
-                  {suggestions.map((rule) => (
-                    <li
-                      key={`${rule.trigger.type}-${rule.trigger.value}-${rule.participants.join('-')}`}
-                      className="suggestion-card"
-                    >
-                      <div className="suggestion-meta">
-                        <div className="suggestion-title">{rule.ruleName}</div>
-                        <div className="suggestion-desc">
-                          Trigger: {rule.trigger.type} “{rule.trigger.value}” · Split {rule.splitType} between{' '}
-                          {rule.participants.map((id) => getName(id)).join(', ')}
-                        </div>
-                      </div>
-                      <div className="suggestion-actions">
-                        <button type="button" className="ghost" onClick={() => handleRuleDismiss(rule)}>
-                          Dismiss
-                        </button>
-                        <button type="button" className="primary" onClick={() => handleRuleAccept(rule)}>
-                          Accept rule
-                        </button>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="empty">No smart suggestions yet. Add more expenses to learn your patterns.</p>
-              )}
-            </div>
-          </div>
-        )}
+            </TabsContent>
 
-        <form className="stacked" onSubmit={handleAddExpense}>
-          <div className="field">
-            <label htmlFor="expense-title">What was this for?</label>
-            <input
-              id="expense-title"
-              name="expense-title"
-              placeholder="Pizza night, utilities, tickets..."
-              value={expenseForm.description}
-              onChange={(event) =>
-                setExpenseForm((prev) => ({
-                  ...prev,
-                  description: event.target.value,
-                }))
-              }
-            />
-          </div>
-          <div className="field-row">
-            <div className="field">
-              <label htmlFor="expense-amount">Amount</label>
-              <input
-                id="expense-amount"
-                name="expense-amount"
-                type="number"
-                min="0"
-                step="0.01"
-                placeholder="0.00"
-                value={expenseForm.amount}
-                onChange={(event) =>
-                  setExpenseForm((prev) => ({
-                    ...prev,
-                    amount: event.target.value,
-                  }))
-                }
-              />
-            </div>
-            <div className="field">
-              <label htmlFor="payer">Who paid?</label>
-              <select
-                id="payer"
-                name="payer"
-                value={expenseForm.payerId}
-                onChange={(event) =>
-                  setExpenseForm((prev) => ({
-                    ...prev,
-                    payerId: event.target.value,
-                  }))
-                }
-              >
-                {!participants.length ? <option value="">Add people first</option> : null}
-                {participants.map((person) => (
-                  <option key={person.id} value={person.id}>
-                    {person.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-          <div className="field">
-            <label>Split between</label>
-            <div className="person-chips">
-              {participants.length ? (
-                participants.map((person) => {
-                  const isSelected =
-                    expenseForm.participants.includes(person.id) ||
-                    (autoIncludePayer && person.id === expenseForm.payerId)
-                  return (
-                    <button
-                      key={person.id}
-                      type="button"
-                      className={`person-chip ${isSelected ? 'selected' : ''}`}
-                      onClick={() => toggleParticipant(person.id)}
-                    >
-                      <span>{person.name}</span>
-                      <span className="chip-hint">
-                        {isSelected ? 'Included' : 'Tap to split'}
-                      </span>
-                    </button>
-                  )
-                })
-              ) : (
-                <p className="empty small">Add people first to choose who splits this.</p>
-              )}
-            </div>
-            <p className="helper">
-              The payer is included automatically. Leave unselected to split
-              evenly only with others.
-            </p>
-          </div>
-          <button type="submit" className="primary wide" disabled={!participants.length}>
-            Save expense
-          </button>
-        </form>
-      </section>
+            <TabsContent value="quality">
+              <div className="grid gap-3 md:grid-cols-2">
+                <Card className="bg-background/60">
+                  <CardHeader className="pb-2">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Check for mistakes</p>
+                        <CardTitle className="text-lg">Anomaly scan</CardTitle>
+                      </div>
+                      <Button variant="ghost" size="sm" onClick={checkSuspicious} disabled={checking}>
+                        {checking ? 'Scanning…' : 'Run scan'}
+                      </Button>
+                    </div>
+                  </CardHeader>
+                  <CardContent className="space-y-2 pt-0">
+                    {flags.length ? (
+                      <ul className="space-y-2">
+                        {flags.map((flag) => (
+                          <li
+                            key={flag.expenseId}
+                            className={`flex items-start justify-between rounded-lg border px-3 py-2 text-sm ${
+                              flag.severity === 'high'
+                                ? 'border-red-400/60'
+                                : flag.severity === 'medium'
+                                  ? 'border-amber-300/60'
+                                  : 'border-sky-300/50'
+                            }`}
+                          >
+                            <div className="space-y-1">
+                              <div className="font-semibold">Expense {flag.expenseId}</div>
+                              <div className="text-muted-foreground">{flag.reason}</div>
+                            </div>
+                            <Badge
+                              variant="outline"
+                              className={
+                                flag.severity === 'high'
+                                  ? 'text-red-200 border-red-400/60'
+                                  : flag.severity === 'medium'
+                                    ? 'text-amber-200 border-amber-300/60'
+                                    : 'text-sky-200 border-sky-300/60'
+                              }
+                            >
+                              {flag.severity}
+                            </Badge>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <Alert>
+                        <AlertTitle>No flags yet</AlertTitle>
+                        <AlertDescription>
+                          We’ll highlight outliers, duplicates, and missing info when we spot them.
+                        </AlertDescription>
+                      </Alert>
+                    )}
+                  </CardContent>
+                </Card>
 
-      {receipt ? (
-        <section className="panel">
-          <div className="panel__head">
-            <div>
-              <p className="eyebrow">Receipt items</p>
-              <h2>Assign people to each item</h2>
-            </div>
-            <span className="badge">Receipt</span>
-          </div>
-          <div className="receipt-table">
-            {receipt.items.map((item) => (
-              <div key={item.id} className="receipt-row">
-                <div className="receipt-cell">
-                  <div className="receipt-name">{item.name}</div>
-                  <div className="receipt-meta">
-                    Qty {item.quantity} · {formatAmount(item.total_price || item.unit_price)}
+                <Card className="bg-background/60">
+                  <CardHeader className="pb-2">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Smart suggestions</p>
+                        <CardTitle className="text-lg">Split rules</CardTitle>
+                      </div>
+                      <Badge variant="outline">Beta</Badge>
+                    </div>
+                  </CardHeader>
+                  <CardContent className="space-y-2 pt-0">
+                    {suggestions.length ? (
+                      <ul className="space-y-2">
+                        {suggestions.map((rule) => (
+                          <li
+                            key={`${rule.trigger.type}-${rule.trigger.value}-${rule.participants.join('-')}`}
+                            className="rounded-lg border border-border/60 px-3 py-2 text-sm flex items-start justify-between gap-3"
+                          >
+                            <div className="space-y-1">
+                              <div className="font-semibold">{rule.ruleName}</div>
+                              <div className="text-muted-foreground">
+                                Trigger: {rule.trigger.type} “{rule.trigger.value}” · Split {rule.splitType} between{' '}
+                                {rule.participants.map((id) => getName(id)).join(', ')}
+                              </div>
+                            </div>
+                            <div className="flex gap-2">
+                              <Button variant="ghost" size="sm" onClick={() => handleRuleDismiss(rule)}>
+                                Dismiss
+                              </Button>
+                              <Button size="sm" onClick={() => handleRuleAccept(rule)}>
+                                Accept
+                              </Button>
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <Alert>
+                        <AlertTitle>No smart suggestions yet</AlertTitle>
+                        <AlertDescription>Add more expenses to learn your patterns.</AlertDescription>
+                      </Alert>
+                    )}
+                  </CardContent>
+                </Card>
+              </div>
+            </TabsContent>
+          </Tabs>
+
+          <Card className="bg-background/60 border-border/70">
+            <form onSubmit={handleAddExpense}>
+              <CardHeader className="pb-3">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Details</p>
+                    <CardTitle className="text-lg">Expense form</CardTitle>
                   </div>
                 </div>
-                <div className="receipt-cell participants">
-                  {participants.map((person) => {
-                    const isOn = item.participants.includes(person.id)
-                    return (
-                      <button
-                        key={person.id}
-                        type="button"
-                        className={`person-chip ${isOn ? 'selected' : ''}`}
-                        onClick={() => toggleItemParticipant(item.id, person.id)}
-                      >
-                        {person.name}
-                      </button>
-                    )
-                  })}
+              </CardHeader>
+              <CardContent className="space-y-3 pt-0">
+                <div className="space-y-1">
+                  <Label htmlFor="expense-title">What was this for?</Label>
+                  <Input
+                    id="expense-title"
+                    name="expense-title"
+                    placeholder="Pizza night, utilities, tickets..."
+                    value={expenseForm.description}
+                    onChange={(event) =>
+                      setExpenseForm((prev) => ({
+                        ...prev,
+                        description: event.target.value,
+                      }))
+                    }
+                  />
                 </div>
-              </div>
-            ))}
-          </div>
-          <button type="button" className="primary" onClick={submitReceiptExpenses}>
-            Create expenses from receipt
-          </button>
-        </section>
+                <div className="grid gap-3 md:grid-cols-2">
+                  <div className="space-y-1">
+                    <Label htmlFor="expense-amount">Amount</Label>
+                    <Input
+                      id="expense-amount"
+                      name="expense-amount"
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      placeholder="0.00"
+                      value={expenseForm.amount}
+                      onChange={(event) =>
+                        setExpenseForm((prev) => ({
+                          ...prev,
+                          amount: event.target.value,
+                        }))
+                      }
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label htmlFor="payer">Who paid?</Label>
+                    <select
+                      id="payer"
+                      name="payer"
+                      className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground"
+                      value={expenseForm.payerId}
+                      onChange={(event) =>
+                        setExpenseForm((prev) => ({
+                          ...prev,
+                          payerId: event.target.value,
+                        }))
+                      }
+                    >
+                      {!participants.length ? <option value="">Add people first</option> : null}
+                      {participants.map((person) => (
+                        <option key={person.id} value={person.id}>
+                          {person.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+                <div className="space-y-1">
+                  <Label>Split between</Label>
+                  <div className="flex flex-wrap gap-2">
+                    {participants.length ? (
+                      participants.map((person) => {
+                        const isSelected =
+                          expenseForm.participants.includes(person.id) ||
+                          (autoIncludePayer && person.id === expenseForm.payerId)
+                        return (
+                          <Button
+                            key={person.id}
+                            type="button"
+                            variant={isSelected ? 'secondary' : 'outline'}
+                            size="sm"
+                            onClick={() => toggleParticipant(person.id)}
+                            className="justify-between"
+                          >
+                            <span>{person.name}</span>
+                            <span className="text-xs text-muted-foreground ml-2">
+                              {isSelected ? 'Included' : 'Tap to split'}
+                            </span>
+                          </Button>
+                        )
+                      })
+                    ) : (
+                      <p className="text-sm text-muted-foreground">Add people first to choose who splits this.</p>
+                    )}
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    The payer is included automatically. Leave unselected to split evenly only with others.
+                  </p>
+                </div>
+                <Button type="submit" className="w-full" disabled={!participants.length}>
+                  Save expense
+                </Button>
+              </CardContent>
+            </form>
+          </Card>
+        </CardContent>
+      </Card>
+
+      {receipt ? (
+        <Card className="bg-card/80 border-border/60 shadow-lg">
+          <CardHeader className="flex-row items-start justify-between space-y-0">
+            <div>
+              <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Receipt items</p>
+              <CardTitle>Assign people to each item</CardTitle>
+            </div>
+            <Badge variant="outline">Receipt</Badge>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <div className="space-y-2">
+              {receipt.items.map((item) => (
+                <div
+                  key={item.id}
+                  className="grid gap-3 md:grid-cols-[1.2fr,2fr] rounded-lg border border-border/60 p-3"
+                >
+                  <div>
+                    <div className="font-semibold">{item.name}</div>
+                    <div className="text-sm text-muted-foreground">
+                      Qty {item.quantity} · {formatAmount(item.total_price || item.unit_price)}
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {participants.map((person) => {
+                      const isOn = item.participants.includes(person.id)
+                      return (
+                        <Button
+                          key={person.id}
+                          type="button"
+                          variant={isOn ? 'secondary' : 'outline'}
+                          size="sm"
+                          onClick={() => toggleItemParticipant(item.id, person.id)}
+                        >
+                          {person.name}
+                        </Button>
+                      )
+                    })}
+                  </div>
+                </div>
+              ))}
+            </div>
+            <Button type="button" onClick={submitReceiptExpenses}>
+              Create expenses from receipt
+            </Button>
+          </CardContent>
+        </Card>
       ) : null}
 
-      <section className="panel wide">
-        <div className="panel__head">
+      <Card className="bg-card/80 border-border/60 shadow-lg">
+        <CardHeader className="flex-row items-start justify-between space-y-0">
           <div>
-            <p className="eyebrow">History</p>
-            <h2>Expenses</h2>
+            <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">History</p>
+            <CardTitle>Expenses</CardTitle>
           </div>
-          <span className="badge">Log</span>
-        </div>
-        {expenses.length ? (
-          <ul className="expense-list">
-            {expenses
-              .slice()
-              .reverse()
-              .map((expense) => {
-                const share = expense.participants.length
-                  ? expense.amount / expense.participants.length
-                  : 0
-                return (
-                  <li key={expense.id} className="expense-card">
-                    <div className="expense-card__top">
-                      <div>
-                        <div className="expense-title">{expense.description}</div>
-                        <div className="expense-meta">
-                          {formatDate(expense.createdAt)} · Paid by {getName(expense.payerId)}
+          <Badge variant="outline">Log</Badge>
+        </CardHeader>
+        <CardContent>
+          {expenses.length ? (
+            <ul className="space-y-3">
+              {expenses
+                .slice()
+                .reverse()
+                .map((expense) => {
+                  const share = expense.participants.length ? expense.amount / expense.participants.length : 0
+                  return (
+                    <li
+                      key={expense.id}
+                      className="rounded-lg border border-border/60 bg-background/40 p-3 shadow-sm"
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <div className="font-semibold">{expense.description}</div>
+                          <div className="text-sm text-muted-foreground">
+                            {formatDate(expense.createdAt)} · Paid by {getName(expense.payerId)}
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <div className="font-semibold text-amber-200">{formatAmount(expense.amount)}</div>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            aria-label="Delete expense"
+                            onClick={() => deleteExpense(expense.id)}
+                          >
+                            ×
+                          </Button>
                         </div>
                       </div>
-                      <div className="expense-actions">
-                        <div className="expense-amount">{formatAmount(expense.amount)}</div>
-                        <button
-                          type="button"
-                          className="icon-button"
-                          aria-label="Delete expense"
-                          onClick={() => deleteExpense(expense.id)}
-                        >
-                          ×
-                        </button>
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        {expense.participants.map((participantId) => (
+                          <Badge key={participantId} variant="secondary" className="flex items-center gap-1">
+                            <span>{getName(participantId)}</span>
+                            <span className="text-xs text-muted-foreground">
+                              {participantId === expense.payerId ? 'payer' : ''}
+                            </span>
+                            <span className="text-xs text-muted-foreground">{formatAmount(share)}</span>
+                          </Badge>
+                        ))}
                       </div>
-                    </div>
-                    <div className="expense-shares">
-                      {expense.participants.map((participantId) => (
-                        <span key={participantId} className="share-pill">
-                          <span>{getName(participantId)}</span>
-                          <span className="share-amount">
-                            {participantId === expense.payerId ? 'payer' : ''}
-                          </span>
-                          <span className="share-amount">{formatAmount(share)}</span>
-                        </span>
-                      ))}
-                    </div>
-                  </li>
-                )
-              })}
-          </ul>
-        ) : (
-          <p className="empty">New expenses will land here.</p>
-        )}
-      </section>
+                    </li>
+                  )
+                })}
+            </ul>
+          ) : (
+            <Alert>
+              <AlertTitle>No expenses yet</AlertTitle>
+              <AlertDescription>New expenses will land here once you start logging.</AlertDescription>
+            </Alert>
+          )}
+        </CardContent>
+      </Card>
     </div>
   )
 }

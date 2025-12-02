@@ -748,13 +748,12 @@ const AppRoutes = ({
               formatAmount={formatAmount}
               autoIncludePayer={preferences.autoIncludePayer}
         onParseReceipt={onParseReceipt}
-        receiptLoading={receiptLoading}
-        onCreateExpensesFromReceipt={onCreateExpensesFromReceipt}
-        onParseNatural={onParseNatural}
+              receiptLoading={receiptLoading}
+              onCreateExpensesFromReceipt={onCreateExpensesFromReceipt}
+              onParseNatural={onParseNatural}
               parseLoading={parseLoading}
               notify={setNote}
               fetchRuleSuggestions={fetchRuleSuggestions}
-              fetchGroupInsights={fetchGroupInsights}
               fetchSuspiciousExpenses={fetchSuspiciousExpenses}
             />
           }
