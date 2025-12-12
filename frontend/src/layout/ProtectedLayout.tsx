@@ -15,7 +15,7 @@ export const ProtectedLayout = ({
   activeGroupId: string | null
   onGroupChange: (id: string | null) => void
 }) => (
-  <div className="app-shell min-h-screen bg-background text-foreground">
+  <div className="app-shell min-h-screen bg-white text-black">
     <NavBar
       currentUserName={currentUser?.name ?? 'Account'}
       onSignOut={onSignOut}
@@ -23,8 +23,9 @@ export const ProtectedLayout = ({
       activeGroupId={activeGroupId}
       onGroupChange={onGroupChange}
     />
-    <main className="px-4 py-6 md:px-8">
-      <div className="mx-auto w-full max-w-5xl space-y-6">
+    {/* Swiss: Generous white space, strict grid alignment */}
+    <main className="px-6 py-12 md:px-12 md:py-16">
+      <div className="mx-auto w-full max-w-[1400px]">
         <Outlet />
       </div>
     </main>

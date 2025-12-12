@@ -3,28 +3,41 @@ import type { Preferences, User } from '@/types'
 import { formatCurrency } from '@/utils/finance'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { SectionCard } from '@/components/layout/SectionCard'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
-import { Separator } from '@/components/ui/separator'
+import { Input } from '@/components/ui/input'
+import { useToast } from '@/components/ui/use-toast'
 
 const currencyOptions = ['USD', 'EUR', 'GBP', 'INR', 'CAD', 'AUD', 'JPY', 'CHF', 'ZAR']
+const timezoneOptions = [
+  'UTC',
+  '(GMT-05:00) New York',
+  '(GMT+00:00) London',
+  '(GMT+05:30) Chennai',
+  '(GMT+08:00) Singapore',
+  '(GMT+10:00) Sydney',
+]
+const languageOptions = ['English', 'Deutsch', 'Español', 'Français', 'हिन्दी']
 
 export const ProfilePage = ({
   currentUser,
   preferences,
   setPreferences,
+  onSavePreferences,
 }: {
   currentUser: User | null
   preferences: Preferences
   setPreferences: React.Dispatch<React.SetStateAction<Preferences>>
+  onSavePreferences: (prefs: Preferences) => Promise<void>
 }) => {
   const [rates, setRates] = React.useState<Record<string, number>>({})
   const [ratesDate, setRatesDate] = React.useState<string | null>(null)
   const [ratesUpdatedAt, setRatesUpdatedAt] = React.useState<number | null>(null)
   const [loadingRates, setLoadingRates] = React.useState(false)
+  const [saving, setSaving] = React.useState(false)
+  const { toast } = useToast()
 
   const loadRates = React.useCallback(
     async (force = false) => {
@@ -80,114 +93,361 @@ export const ProfilePage = ({
     return () => clearInterval(interval)
   }, [loadRates])
 
+  const handleSave = async () => {
+    setSaving(true)
+    await onSavePreferences(preferences)
+    toast({ description: 'Preferences saved.' })
+    setSaving(false)
+  }
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-12">
       <PageHeader title="Profile" description="Your account details and expense preferences." />
 
-      <div className="space-y-4 max-w-3xl">
+      <div className="space-y-12 max-w-5xl">
         <SectionCard
-          title="Account"
+          title="ACCOUNT"
           description="Signed-in details and defaults."
-          badge={<Badge variant="outline">Account</Badge>}
-          contentClassName="space-y-4"
-        >
-          <div className="flex flex-col gap-3 rounded-lg border border-border/60 bg-background/50 p-3 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <p className="text-xs text-muted-foreground">Signed in as</p>
-              <div className="font-semibold">{currentUser?.name ?? '—'}</div>
-              <div className="text-sm text-muted-foreground">{currentUser?.email}</div>
+          badge={
+            <div className="border-2 border-black bg-white px-3 py-1">
+              <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-black">ACCOUNT</span>
             </div>
-            <Badge variant="secondary">Default currency: {preferences.currency}</Badge>
+          }
+          contentClassName="space-y-6"
+        >
+          <div className="grid gap-6 border-2 border-black bg-white p-6 md:grid-cols-[200px,1fr]">
+            <div className="flex flex-col items-start gap-4" style={{ textAlign: 'left' }}>
+              <div className="aspect-square w-full max-w-[160px] border-2 border-black bg-[#FF4F00]" />
+              <label 
+                className="text-xs font-bold uppercase tracking-[0.08em] text-black" 
+                htmlFor="avatar-upload"
+              >
+                CHANGE AVATAR
+              </label>
+              <Input 
+                id="avatar-upload" 
+                type="file" 
+                className="h-10 max-w-[160px] border-2 border-black bg-white text-xs font-medium text-black focus-visible:ring-2 focus-visible:ring-[#FF4F00] focus-visible:ring-offset-0"
+              />
+              <p className="text-xs font-normal tracking-[-0.01em] text-black/60">No file selected</p>
+            </div>
+            <div className="grid gap-6 md:grid-cols-2">
+              <div className="space-y-2">
+                <Label 
+                  htmlFor="account-name"
+                  className="text-[11px] font-bold uppercase tracking-[0.14em] text-black"
+                >
+                  YOUR NAME
+                </Label>
+                <Input
+                  id="account-name"
+                  value={currentUser?.name ?? ''}
+                  readOnly
+                  className="h-12 border-2 border-black bg-white/50 text-sm font-medium text-black/60"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label 
+                  htmlFor="account-email"
+                  className="text-[11px] font-bold uppercase tracking-[0.14em] text-black"
+                >
+                  YOUR EMAIL ADDRESS
+                </Label>
+                <Input 
+                  id="account-email" 
+                  value={currentUser?.email ?? ''} 
+                  readOnly 
+                  className="h-12 border-2 border-black bg-white/50 text-sm font-medium text-black/60"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label 
+                  htmlFor="account-phone"
+                  className="text-[11px] font-bold uppercase tracking-[0.14em] text-black"
+                >
+                  YOUR PHONE NUMBER
+                </Label>
+                <Input 
+                  id="account-phone" 
+                  placeholder="+1 555-555-5555"
+                  className="h-12 border-2 border-black bg-white text-sm font-medium text-black placeholder:text-black/40 focus-visible:ring-2 focus-visible:ring-[#FF4F00] focus-visible:ring-offset-0"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label 
+                  htmlFor="account-password"
+                  className="text-[11px] font-bold uppercase tracking-[0.14em] text-black"
+                >
+                  YOUR PASSWORD
+                </Label>
+                <Input 
+                  id="account-password" 
+                  type="password" 
+                  placeholder="********"
+                  className="h-12 border-2 border-black bg-white text-sm font-medium text-black placeholder:text-black/40 focus-visible:ring-2 focus-visible:ring-[#FF4F00] focus-visible:ring-offset-0"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label 
+                  htmlFor="currency"
+                  className="text-[11px] font-bold uppercase tracking-[0.14em] text-black"
+                >
+                  YOUR DEFAULT CURRENCY
+                </Label>
+                <Select
+                  id="currency"
+                  value={preferences.currency}
+                  onChange={(event) => setPreferences((prev) => ({ ...prev, currency: event.target.value }))}
+                  className="h-12 border-2 border-black bg-white text-sm font-medium text-black focus-visible:ring-2 focus-visible:ring-[#FF4F00] focus-visible:ring-offset-0"
+                >
+                  {currencyOptions.map((code) => (
+                    <option key={code} value={code}>
+                      {code} — {sampleValueFor(code, rates)}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label 
+                  htmlFor="timezone"
+                  className="text-[11px] font-bold uppercase tracking-[0.14em] text-black"
+                >
+                  YOUR TIME ZONE
+                </Label>
+                <Select
+                  id="timezone"
+                  value={preferences.timezone}
+                  onChange={(event) => setPreferences((prev) => ({ ...prev, timezone: event.target.value }))}
+                  className="h-12 border-2 border-black bg-white text-sm font-medium text-black focus-visible:ring-2 focus-visible:ring-[#FF4F00] focus-visible:ring-offset-0"
+                >
+                  {timezoneOptions.map((zone) => (
+                    <option key={zone} value={zone}>
+                      {zone}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label 
+                  htmlFor="language"
+                  className="text-[11px] font-bold uppercase tracking-[0.14em] text-black"
+                >
+                  LANGUAGE
+                </Label>
+                <Select
+                  id="language"
+                  value={preferences.language}
+                  onChange={(event) => setPreferences((prev) => ({ ...prev, language: event.target.value }))}
+                  className="h-12 border-2 border-black bg-white text-sm font-medium text-black focus-visible:ring-2 focus-visible:ring-[#FF4F00] focus-visible:ring-offset-0"
+                >
+                  {languageOptions.map((lang) => (
+                    <option key={lang} value={lang}>
+                      {lang}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label className="text-[11px] font-bold uppercase tracking-[0.14em] text-black">
+                  CONNECT
+                </Label>
+                <Button 
+                  variant="outline" 
+                  className="h-12 w-full border-2 border-black bg-white text-xs font-semibold uppercase tracking-[0.08em] text-black hover:bg-black hover:text-white"
+                >
+                  CONNECT YOUR GOOGLE ACCOUNT
+                </Button>
+              </div>
+            </div>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-[1fr,auto] sm:items-end">
-            <div className="space-y-2">
-              <Label htmlFor="currency">Currency</Label>
-              <Select
-                id="currency"
-                value={preferences.currency}
-                onChange={(event) => setPreferences((prev) => ({ ...prev, currency: event.target.value }))}
+          <div className="flex items-center justify-between border-t-2 border-black pt-6">
+            <p className="text-xs font-normal tracking-[-0.01em] text-black/60" style={{ textAlign: 'left' }}>
+              Live rates powered by frankfurter.app{ratesDate ? ` · ${ratesDate}` : ''}.
+            </p>
+            <div className="flex items-center gap-3">
+              <Button 
+                variant="outline" 
+                size="sm" 
+                onClick={() => loadRates(true)} 
+                disabled={loadingRates}
+                className="h-10 border-2 border-black bg-white px-4 text-xs font-semibold uppercase tracking-[0.08em] text-black hover:bg-black hover:text-white disabled:opacity-50"
               >
-                {currencyOptions.map((code) => (
-                  <option key={code} value={code}>
-                    {code} — {sampleValueFor(code, rates)}
-                  </option>
-                ))}
-              </Select>
-              <p className="text-xs text-muted-foreground">
-                Live rates powered by frankfurter.app{ratesDate ? ` · ${ratesDate}` : ''}.
-              </p>
-            </div>
-            <div className="flex flex-col gap-2 sm:items-end">
-              <Button variant="outline" size="sm" onClick={() => loadRates(true)} disabled={loadingRates}>
-                {loadingRates ? 'Refreshing…' : 'Refresh rates'}
+                {loadingRates ? 'REFRESHING…' : 'REFRESH RATES'}
               </Button>
-              {ratesUpdatedAt ? (
-                <span className="text-xs text-muted-foreground">
-                  Updated {new Date(ratesUpdatedAt).toLocaleTimeString()}
-                </span>
-              ) : null}
+              <Button
+                size="sm"
+                className="h-10 border-2 border-black bg-[#FF4F00] px-4 text-xs font-semibold uppercase tracking-[0.08em] text-white hover:bg-[#FF4F00]/90 disabled:opacity-50"
+                onClick={handleSave}
+                disabled={saving}
+              >
+                {saving ? 'SAVING…' : 'SAVE'}
+              </Button>
             </div>
           </div>
         </SectionCard>
 
-        <SectionCard title="Preferences" description="Expense preferences and rates." contentClassName="space-y-4">
-          <div className="space-y-2">
-            <p className="text-sm font-semibold text-foreground">Expense preferences</p>
-            <div className="space-y-2">
+        <SectionCard 
+          title="NOTIFICATIONS" 
+          description="Set how you'd like to stay in the loop." 
+          contentClassName="space-y-6"
+        >
+          <div className="grid gap-8 md:grid-cols-3">
+            <div className="space-y-4" style={{ textAlign: 'left' }}>
+              <p className="text-sm font-bold uppercase tracking-[0.08em] text-black">GROUPS AND FRIENDS</p>
+              <label className="flex items-start gap-3 text-sm">
+                <Checkbox
+                  checked={preferences.notifyGroupAdds}
+                  onChange={(event) =>
+                    setPreferences((prev) => ({ ...prev, notifyGroupAdds: event.target.checked }))
+                  }
+                  className="border-2 border-black data-[state=checked]:bg-black data-[state=checked]:border-black"
+                />
+                <span className="text-sm font-normal tracking-[-0.01em] text-black/80">
+                  When someone adds me to a group
+                </span>
+              </label>
+              <label className="flex items-start gap-3 text-sm">
+                <Checkbox 
+                  checked={preferences.notificationsEnabled} 
+                  readOnly
+                  className="border-2 border-black data-[state=checked]:bg-black data-[state=checked]:border-black"
+                />
+                <span className="text-sm font-normal tracking-[-0.01em] text-black/80">
+                  When someone adds me as a friend
+                </span>
+              </label>
+            </div>
+            <div className="space-y-4" style={{ textAlign: 'left' }}>
+              <p className="text-sm font-bold uppercase tracking-[0.08em] text-black">EXPENSES</p>
+              <label className="flex items-start gap-3 text-sm">
+                <Checkbox
+                  checked={preferences.notifyExpenseChanges}
+                  onChange={(event) =>
+                    setPreferences((prev) => ({ ...prev, notifyExpenseChanges: event.target.checked }))
+                  }
+                  className="border-2 border-black data-[state=checked]:bg-black data-[state=checked]:border-black"
+                />
+                <span className="text-sm font-normal tracking-[-0.01em] text-black/80">
+                  When an expense is added or edited
+                </span>
+              </label>
+              <label className="flex items-start gap-3 text-sm">
+                <Checkbox 
+                  checked={preferences.notificationsEnabled} 
+                  readOnly
+                  className="border-2 border-black data-[state=checked]:bg-black data-[state=checked]:border-black"
+                />
+                <span className="text-sm font-normal tracking-[-0.01em] text-black/80">
+                  When someone comments on an expense
+                </span>
+              </label>
               <label className="flex items-start gap-3 text-sm">
                 <Checkbox
                   checked={preferences.autoIncludePayer}
                   onChange={(event) =>
                     setPreferences((prev) => ({ ...prev, autoIncludePayer: event.target.checked }))
                   }
+                  className="border-2 border-black data-[state=checked]:bg-black data-[state=checked]:border-black"
                 />
-                <span>Automatically include payer in split</span>
+                <span className="text-sm font-normal tracking-[-0.01em] text-black/80">
+                  Include payer automatically
+                </span>
+              </label>
+            </div>
+            <div className="space-y-4" style={{ textAlign: 'left' }}>
+              <p className="text-sm font-bold uppercase tracking-[0.08em] text-black">NEWS AND UPDATES</p>
+              <label className="flex items-start gap-3 text-sm">
+                <Checkbox
+                  checked={preferences.notifyNews}
+                  onChange={(event) =>
+                    setPreferences((prev) => ({ ...prev, notifyNews: event.target.checked }))
+                  }
+                  className="border-2 border-black data-[state=checked]:bg-black data-[state=checked]:border-black"
+                />
+                <span className="text-sm font-normal tracking-[-0.01em] text-black/80">
+                  Monthly summary of activity
+                </span>
               </label>
               <label className="flex items-start gap-3 text-sm">
                 <Checkbox
-                  checked={preferences.showSettlements}
+                  checked={preferences.allowSuggestions}
                   onChange={(event) =>
-                    setPreferences((prev) => ({ ...prev, showSettlements: event.target.checked }))
+                    setPreferences((prev) => ({ ...prev, allowSuggestions: event.target.checked }))
                   }
+                  className="border-2 border-black data-[state=checked]:bg-black data-[state=checked]:border-black"
                 />
-                <span>Show settle-up recommendations</span>
-              </label>
-              <label className="flex items-start gap-3 text-sm">
-                <Checkbox
-                  checked={preferences.notificationsEnabled}
-                  onChange={(event) =>
-                    setPreferences((prev) => ({ ...prev, notificationsEnabled: event.target.checked }))
-                  }
-                />
-                <span>Show in-app notifications</span>
+                <span className="text-sm font-normal tracking-[-0.01em] text-black/80">
+                  Major product news and updates
+                </span>
               </label>
             </div>
           </div>
-
-          <Separator />
-
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-semibold text-foreground">Currency rates</p>
-                {ratesDate ? <p className="text-xs text-muted-foreground">As of {ratesDate}</p> : null}
-              </div>
-              <Button variant="outline" size="sm" onClick={() => loadRates(true)} disabled={loadingRates}>
-                {loadingRates ? 'Refreshing…' : 'Refresh rates'}
+          <div className="flex justify-end border-t-2 border-black pt-6">
+            <Button
+              size="sm"
+              className="h-10 border-2 border-black bg-[#FF4F00] px-4 text-xs font-semibold uppercase tracking-[0.08em] text-white hover:bg-[#FF4F00]/90 disabled:opacity-50"
+              onClick={handleSave}
+              disabled={saving}
+            >
+              {saving ? 'SAVING…' : 'SAVE'}
+            </Button>
+          </div>
+          <div className="border-t-2 border-black pt-6 space-y-6">
+            <p className="text-sm font-bold uppercase tracking-[0.08em] text-black" style={{ textAlign: 'left' }}>
+              PRIVACY & SECURITY
+            </p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Button 
+                variant="outline"
+                className="h-12 border-2 border-black bg-white text-xs font-semibold uppercase tracking-[0.08em] text-black hover:bg-black hover:text-white"
+              >
+                YOUR APPS
+              </Button>
+              <Button 
+                variant="outline"
+                className="h-12 border-2 border-black bg-white text-xs font-semibold uppercase tracking-[0.08em] text-black hover:bg-black hover:text-white"
+              >
+                RECENT VISITS
+              </Button>
+              <Button 
+                variant="outline"
+                className="h-12 border-2 border-black bg-white text-xs font-semibold uppercase tracking-[0.08em] text-black hover:bg-black hover:text-white"
+              >
+                LOG OUT ON ALL DEVICES
+              </Button>
+              <Button 
+                variant="outline"
+                className="h-12 border-2 border-black bg-white text-xs font-semibold uppercase tracking-[0.08em] text-black hover:bg-black hover:text-white"
+              >
+                MANAGE YOUR BLOCKLIST
               </Button>
             </div>
-            <div className="grid gap-2 rounded-lg border border-border/60 bg-background/40 p-3 sm:grid-cols-2">
-              {Object.keys(rates).length ? (
-                Object.entries(rates).map(([code, rate]) => (
-                  <div key={code} className="flex items-center justify-between text-sm">
-                    <span className="font-semibold">{code}</span>
-                    <span className="text-muted-foreground">{rate.toFixed(4)}</span>
-                  </div>
-                ))
-              ) : (
-                <p className="text-sm text-muted-foreground">Loading rates…</p>
-              )}
+            <label className="flex items-start gap-3 text-sm" style={{ textAlign: 'left' }}>
+              <Checkbox
+                checked={preferences.allowSuggestions}
+                onChange={(event) =>
+                  setPreferences((prev) => ({ ...prev, allowSuggestions: event.target.checked }))
+                }
+                className="border-2 border-black data-[state=checked]:bg-black data-[state=checked]:border-black"
+              />
+              <span className="text-sm font-normal leading-relaxed tracking-[-0.01em] text-black/80">
+                Allow Splitwise to suggest me as a friend to other users
+                <br />
+                <span className="text-xs font-normal tracking-[-0.01em] text-black/60">
+                  Splitwise will only recommend you to users who already have your email or phone number.
+                </span>
+              </span>
+            </label>
+            <div className="flex justify-end">
+              <Button
+                size="sm"
+                className="h-10 border-2 border-black bg-[#FF4F00] px-4 text-xs font-semibold uppercase tracking-[0.08em] text-white hover:bg-[#FF4F00]/90 disabled:opacity-50"
+                onClick={handleSave}
+                disabled={saving}
+              >
+                {saving ? 'SAVING…' : 'SAVE'}
+              </Button>
             </div>
           </div>
         </SectionCard>

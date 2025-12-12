@@ -37,6 +37,12 @@ function App() {
     autoIncludePayer: true,
     showSettlements: true,
     notificationsEnabled: true,
+    notifyGroupAdds: true,
+    notifyExpenseChanges: true,
+    notifyNews: false,
+    allowSuggestions: true,
+    timezone: 'UTC',
+    language: 'en',
   })
   const [sessionReady, setSessionReady] = useState(false)
   const [participants, setParticipants] = useState<Participant[]>([])
@@ -154,6 +160,33 @@ function App() {
     }
   }, [fetchJSON, notify])
 
+  const loadPreferences = useCallback(async () => {
+    try {
+      const response = await fetchJSON('/preferences')
+      if (response.preferences) {
+        setPreferences((prev) => ({ ...prev, ...(response.preferences as Preferences) }))
+      }
+    } catch (error) {
+      notify((error as Error).message)
+    }
+  }, [fetchJSON, notify])
+
+  const savePreferences = useCallback(
+    async (next: Preferences) => {
+      try {
+        setPreferences(next)
+        await fetchJSON('/preferences', {
+          method: 'PUT',
+          body: JSON.stringify(next),
+        })
+        notify('Preferences saved.')
+      } catch (error) {
+        notify((error as Error).message)
+      }
+    },
+    [fetchJSON, notify],
+  )
+
   const createGroup = useCallback(
     async (name: string) => {
       const trimmed = name.trim()
@@ -239,7 +272,8 @@ function App() {
   useEffect(() => {
     if (!authToken || !currentUser) return
     loadGroups()
-  }, [authToken, currentUser, loadGroups])
+    loadPreferences()
+  }, [authToken, currentUser, loadGroups, loadPreferences])
 
   useEffect(() => {
     if (!authToken || !currentUser) return
@@ -628,6 +662,7 @@ function App() {
         createGroup={createGroup}
         createInvite={createInvite}
         acceptInvite={acceptInvite}
+        savePreferences={savePreferences}
       />
     </BrowserRouter>
   )
@@ -705,6 +740,7 @@ type AppRoutesProps = {
   createGroup: (name: string) => Promise<Group | null>
   createInvite: (groupId: string) => Promise<{ code: string; expiresAt: string } | null>
   acceptInvite: (code: string) => Promise<Group | null>
+  savePreferences: (prefs: Preferences) => Promise<void>
 }
 
 type ParseNaturalResult = {
@@ -770,6 +806,7 @@ const AppRoutes = ({
   createGroup,
   createInvite,
   acceptInvite,
+  savePreferences,
 }: AppRoutesProps) => {
   const location = useLocation()
   const navigate = useNavigate()
@@ -903,6 +940,7 @@ const AppRoutes = ({
               currentUser={currentUser}
               preferences={preferences}
               setPreferences={setPreferences}
+              onSavePreferences={savePreferences}
             />
           }
         />

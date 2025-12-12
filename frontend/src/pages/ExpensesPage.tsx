@@ -16,7 +16,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { TableCell, TableHead } from '@/components/ui/table'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
 
@@ -191,66 +191,125 @@ export const ExpensesPage = ({
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-12">
       <PageHeader
         title="Add an expense"
         description="Capture a new expense using natural language or a receipt."
         action={
-          <Button variant="outline" size="sm" onClick={() => historyRef.current?.scrollIntoView({ behavior: 'smooth' })}>
-            View history
+          <Button 
+            variant="outline" 
+            size="sm" 
+            onClick={() => historyRef.current?.scrollIntoView({ behavior: 'smooth' })}
+            className="h-10 border-2 border-black bg-white px-4 text-xs font-semibold uppercase tracking-[0.08em] text-black hover:bg-black hover:text-white"
+          >
+            VIEW HISTORY
           </Button>
         }
       />
 
       <SectionCard
-        title="Log"
+        title="LOG"
         description="Start with natural language or upload a receipt."
-        badge={<Badge variant="outline">Capture</Badge>}
-        contentClassName="space-y-4"
+        badge={
+          <div className="border-2 border-black bg-white px-3 py-1">
+            <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-black">CAPTURE</span>
+          </div>
+        }
+        contentClassName="space-y-6"
       >
-        <Tabs value={captureTab} onValueChange={(value) => setCaptureTab(value as 'nl' | 'receipt')} className="space-y-3">
-          <TabsList>
-            <TabsTrigger value="nl">Natural language</TabsTrigger>
-            <TabsTrigger value="receipt">Receipt</TabsTrigger>
+        <Tabs value={captureTab} onValueChange={(value) => setCaptureTab(value as 'nl' | 'receipt')} className="space-y-6">
+          <TabsList className="grid h-auto grid-cols-2 gap-0 bg-transparent p-0">
+            <TabsTrigger 
+              value="nl"
+              className="h-12 border-2 border-black bg-white text-xs font-semibold uppercase tracking-[0.08em] text-black data-[state=active]:bg-black data-[state=active]:text-white"
+            >
+              NATURAL LANGUAGE
+            </TabsTrigger>
+            <TabsTrigger 
+              value="receipt"
+              className="h-12 border-2 border-l-0 border-black bg-white text-xs font-semibold uppercase tracking-[0.08em] text-black data-[state=active]:bg-black data-[state=active]:text-white"
+            >
+              RECEIPT
+            </TabsTrigger>
           </TabsList>
-          <TabsContent value="nl" className="space-y-3">
-            <div className="space-y-2">
-              <Label htmlFor="natural-text">Describe the expense</Label>
+          <TabsContent value="nl" className="mt-0 space-y-4">
+            <div className="space-y-2" style={{ textAlign: 'left' }}>
+              <Label 
+                htmlFor="natural-text"
+                className="text-[11px] font-bold uppercase tracking-[0.14em] text-black"
+              >
+                DESCRIBE THE EXPENSE
+              </Label>
               <Textarea
                 id="natural-text"
-                rows={4}
+                rows={6}
                 placeholder="I paid ₹5000 for Goa Airbnb for 3 nights, split equally between me, Rahul and Neha"
                 value={naturalInput}
                 onChange={(event) => setNaturalInput(event.target.value)}
+                className="border-2 border-black bg-white text-sm font-medium text-black placeholder:text-black/40 focus-visible:ring-2 focus-visible:ring-[#FF4F00] focus-visible:ring-offset-0"
               />
             </div>
-            <div className="flex flex-wrap items-center justify-end gap-2">
-              <Button variant="ghost" size="sm" onClick={() => setNaturalInput('')}>
-                Clear
+            <div className="flex flex-wrap items-center justify-end gap-3">
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                onClick={() => setNaturalInput('')}
+                className="h-10 border-2 border-black bg-white px-4 text-xs font-semibold uppercase tracking-[0.08em] text-black hover:bg-black hover:text-white"
+              >
+                CLEAR
               </Button>
-              <Button size="sm" onClick={handleParse} disabled={parseLoading}>
-                {parseLoading ? 'Parsing…' : 'Parse to form'}
+              <Button 
+                size="sm" 
+                onClick={handleParse} 
+                disabled={parseLoading}
+                className="h-10 border-2 border-black bg-[#FF4F00] px-4 text-xs font-semibold uppercase tracking-[0.08em] text-white hover:bg-[#FF4F00]/90 disabled:opacity-50"
+              >
+                {parseLoading ? 'PARSING…' : 'PARSE TO FORM'}
               </Button>
             </div>
           </TabsContent>
-          <TabsContent value="receipt" className="space-y-3">
-            <div className="space-y-1">
-              <Label htmlFor="receipt-file">Upload a receipt</Label>
-              <Input id="receipt-file" type="file" accept="image/*,.pdf" onChange={handleReceiptUpload} />
+          <TabsContent value="receipt" className="mt-0 space-y-4">
+            <div className="space-y-2" style={{ textAlign: 'left' }}>
+              <Label 
+                htmlFor="receipt-file"
+                className="text-[11px] font-bold uppercase tracking-[0.14em] text-black"
+              >
+                UPLOAD A RECEIPT
+              </Label>
+              <Input 
+                id="receipt-file" 
+                type="file" 
+                accept="image/*,.pdf" 
+                onChange={handleReceiptUpload}
+                className="h-12 border-2 border-black bg-white text-sm font-medium text-black focus-visible:ring-2 focus-visible:ring-[#FF4F00] focus-visible:ring-offset-0"
+              />
             </div>
-            <p className="text-xs text-muted-foreground">PNG, JPG, or PDF are supported. We’ll pull items and totals for you.</p>
-            {receiptLoading ? <Badge variant="outline">Parsing…</Badge> : null}
+            <p className="text-xs font-normal tracking-[-0.01em] text-black/60" style={{ textAlign: 'left' }}>
+              PNG, JPG, or PDF are supported. We'll pull items and totals for you.
+            </p>
+            {receiptLoading ? (
+              <div className="border-2 border-black bg-white px-3 py-1 inline-block">
+                <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-black">PARSING…</span>
+              </div>
+            ) : null}
             {receipt ? (
-              <p className="text-xs text-muted-foreground">Loaded {receipt.items.length} items. Assign people below.</p>
+              <p className="text-xs font-normal tracking-[-0.01em] text-black/60" style={{ textAlign: 'left' }}>
+                Loaded {receipt.items.length} items. Assign people below.
+              </p>
             ) : null}
           </TabsContent>
         </Tabs>
       </SectionCard>
 
-      <SectionCard title="Details" description="Review and adjust the parsed expense." contentClassName="pt-2">
-        <form onSubmit={handleAddExpense} className="space-y-4">
+      <SectionCard title="DETAILS" description="Review and adjust the parsed expense." contentClassName="space-y-6">
+        <form onSubmit={handleAddExpense} className="space-y-6" style={{ textAlign: 'left' }}>
           <div className="space-y-2">
-            <Label htmlFor="expense-title">Description</Label>
+            <Label 
+              htmlFor="expense-title"
+              className="text-[11px] font-bold uppercase tracking-[0.14em] text-black"
+            >
+              DESCRIPTION
+            </Label>
             <Input
               id="expense-title"
               name="expense-title"
@@ -262,12 +321,18 @@ export const ExpensesPage = ({
                   description: event.target.value,
                 }))
               }
+              className="h-12 border-2 border-black bg-white text-sm font-medium text-black placeholder:text-black/40 focus-visible:ring-2 focus-visible:ring-[#FF4F00] focus-visible:ring-offset-0"
             />
           </div>
 
-          <div className="grid gap-3 md:grid-cols-2">
+          <div className="grid gap-6 md:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="expense-amount">Amount</Label>
+              <Label 
+                htmlFor="expense-amount"
+                className="text-[11px] font-bold uppercase tracking-[0.14em] text-black"
+              >
+                AMOUNT
+              </Label>
               <Input
                 id="expense-amount"
                 name="expense-amount"
@@ -282,10 +347,16 @@ export const ExpensesPage = ({
                     amount: event.target.value,
                   }))
                 }
+                className="h-12 border-2 border-black bg-white text-sm font-medium text-black placeholder:text-black/40 focus-visible:ring-2 focus-visible:ring-[#FF4F00] focus-visible:ring-offset-0"
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="payer">Who paid?</Label>
+              <Label 
+                htmlFor="payer"
+                className="text-[11px] font-bold uppercase tracking-[0.14em] text-black"
+              >
+                WHO PAID?
+              </Label>
               <Select
                 id="payer"
                 name="payer"
@@ -296,20 +367,26 @@ export const ExpensesPage = ({
                     payerId: event.target.value,
                   }))
                 }
+                className="h-12 border-2 border-black bg-white text-sm font-medium text-black focus-visible:ring-2 focus-visible:ring-[#FF4F00] focus-visible:ring-offset-0"
               >
-                {!participants.length ? <option value="">Add people first</option> : null}
+                {!participants.length ? <option value="">ADD PEOPLE FIRST</option> : null}
                 {participants.map((person) => (
                   <option key={person.id} value={person.id}>
-                    {person.name}
+                    {person.name.toUpperCase()}
                   </option>
                 ))}
               </Select>
             </div>
           </div>
 
-          <div className="grid gap-3 md:grid-cols-2">
+          <div className="grid gap-6 md:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="expense-category">Category</Label>
+              <Label 
+                htmlFor="expense-category"
+                className="text-[11px] font-bold uppercase tracking-[0.14em] text-black"
+              >
+                CATEGORY
+              </Label>
               <Input
                 id="expense-category"
                 name="expense-category"
@@ -321,10 +398,16 @@ export const ExpensesPage = ({
                     category: event.target.value,
                   }))
                 }
+                className="h-12 border-2 border-black bg-white text-sm font-medium text-black placeholder:text-black/40 focus-visible:ring-2 focus-visible:ring-[#FF4F00] focus-visible:ring-offset-0"
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="expense-date">Date</Label>
+              <Label 
+                htmlFor="expense-date"
+                className="text-[11px] font-bold uppercase tracking-[0.14em] text-black"
+              >
+                DATE
+              </Label>
               <Input
                 id="expense-date"
                 name="expense-date"
@@ -336,13 +419,16 @@ export const ExpensesPage = ({
                     date: event.target.value,
                   }))
                 }
+                className="h-12 border-2 border-black bg-white text-sm font-medium text-black focus-visible:ring-2 focus-visible:ring-[#FF4F00] focus-visible:ring-offset-0"
               />
             </div>
           </div>
 
-          <div className="space-y-2">
-            <Label>Split between</Label>
-            <div className="flex flex-wrap gap-2">
+          <div className="space-y-3">
+            <Label className="text-[11px] font-bold uppercase tracking-[0.14em] text-black">
+              SPLIT BETWEEN
+            </Label>
+            <div className="flex flex-wrap gap-3">
               {participants.length ? (
                 participants.map((person) => {
                   const isSelected =
@@ -355,25 +441,34 @@ export const ExpensesPage = ({
                       variant={isSelected ? 'secondary' : 'outline'}
                       size="sm"
                       onClick={() => toggleParticipant(person.id)}
-                      className="justify-between"
+                      className={`h-10 border-2 border-black px-4 text-xs font-semibold uppercase tracking-[0.08em] ${
+                        isSelected
+                          ? 'bg-black text-white hover:bg-black/90'
+                          : 'bg-white text-black hover:bg-black hover:text-white'
+                      }`}
                     >
-                      <span>{person.name}</span>
-                      <span className="ml-2 text-xs text-muted-foreground">{isSelected ? 'Included' : 'Tap to split'}</span>
+                      {person.name.toUpperCase()}
                     </Button>
                   )
                 })
               ) : (
-                <p className="text-sm text-muted-foreground">Add people first to choose who splits this.</p>
+                <p className="text-sm font-normal tracking-[-0.01em] text-black/60">
+                  Add people first to choose who splits this.
+                </p>
               )}
             </div>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-xs font-normal tracking-[-0.01em] text-black/50">
               The payer is included automatically. Leave unselected to split evenly only with others.
             </p>
           </div>
 
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-end">
-            <Button type="submit" className="w-full sm:w-auto" disabled={!participants.length}>
-              Save expense
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-end">
+            <Button 
+              type="submit" 
+              className="h-12 w-full border-2 border-black bg-[#FF4F00] px-6 text-xs font-semibold uppercase tracking-[0.08em] text-white hover:bg-[#FF4F00]/90 disabled:opacity-50 sm:w-auto" 
+              disabled={!participants.length}
+            >
+              SAVE EXPENSE
             </Button>
           </div>
         </form>
@@ -381,24 +476,30 @@ export const ExpensesPage = ({
 
       {receipt ? (
         <SectionCard
-          title="Receipt items"
+          title="RECEIPT ITEMS"
           description="Assign people to each item"
-          badge={<Badge variant="outline">Receipt</Badge>}
-          contentClassName="space-y-3"
+          badge={
+            <div className="border-2 border-black bg-white px-3 py-1">
+              <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-black">RECEIPT</span>
+            </div>
+          }
+          contentClassName="space-y-6"
         >
-          <div className="space-y-2">
+          <div className="space-y-4">
             {receipt.items.map((item) => (
               <div
                 key={item.id}
-                className="grid gap-3 rounded-lg border border-border/60 bg-background/50 p-3 md:grid-cols-[1.2fr,2fr]"
+                className="grid gap-6 border-2 border-black bg-white p-4 md:grid-cols-[1.2fr,2fr]"
               >
-                <div>
-                  <div className="font-semibold">{item.name}</div>
-                  <div className="text-sm text-muted-foreground">
-                    Qty {item.quantity} · {formatAmount(item.total_price || item.unit_price)}
+                <div style={{ textAlign: 'left' }}>
+                  <div className="text-sm font-bold uppercase tracking-[0.08em] text-black">
+                    {item.name.toUpperCase()}
+                  </div>
+                  <div className="mt-2 text-xs font-normal tracking-[-0.01em] text-black/60">
+                    QTY {item.quantity} · {formatAmount(item.total_price || item.unit_price)}
                   </div>
                 </div>
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap gap-3">
                   {participants.map((person) => {
                     const isOn = item.participants.includes(person.id)
                     return (
@@ -408,8 +509,13 @@ export const ExpensesPage = ({
                         variant={isOn ? 'secondary' : 'outline'}
                         size="sm"
                         onClick={() => toggleItemParticipant(item.id, person.id)}
+                        className={`h-10 border-2 border-black px-4 text-xs font-semibold uppercase tracking-[0.08em] ${
+                          isOn
+                            ? 'bg-black text-white hover:bg-black/90'
+                            : 'bg-white text-black hover:bg-black hover:text-white'
+                        }`}
                       >
-                        {person.name}
+                        {person.name.toUpperCase()}
                       </Button>
                     )
                   })}
@@ -417,101 +523,133 @@ export const ExpensesPage = ({
               </div>
             ))}
           </div>
-          <Button type="button" onClick={submitReceiptExpenses}>
-            Create expenses from receipt
+          <Button 
+            type="button" 
+            onClick={submitReceiptExpenses}
+            className="h-12 w-full border-2 border-black bg-[#FF4F00] px-6 text-xs font-semibold uppercase tracking-[0.08em] text-white hover:bg-[#FF4F00]/90"
+          >
+            CREATE EXPENSES FROM RECEIPT
           </Button>
         </SectionCard>
       ) : null}
 
       <SectionCard
-        title="Quality"
+        title="QUALITY"
         description="Scan for anomalies and apply rule suggestions."
-        badge={<Badge variant="outline">Live</Badge>}
-        contentClassName="space-y-3"
+        badge={
+          <div className="border-2 border-black bg-white px-3 py-1">
+            <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-black">LIVE</span>
+          </div>
+        }
+        contentClassName="space-y-6"
       >
-        <div className="grid gap-3 md:grid-cols-2">
-          <div className="rounded-lg border border-border/60 bg-background/50 p-3">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                  Check for mistakes
+        <div className="grid gap-6 md:grid-cols-2">
+          <div className="border-2 border-black bg-white p-4">
+            <div className="mb-4 flex items-center justify-between">
+              <div style={{ textAlign: 'left' }}>
+                <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-black/60">
+                  CHECK FOR MISTAKES
                 </p>
-                <p className="text-sm text-foreground">Anomaly scan</p>
+                <p className="mt-1 text-sm font-semibold text-black">ANOMALY SCAN</p>
               </div>
-              <Button variant="ghost" size="sm" onClick={checkSuspicious} disabled={checking}>
-                {checking ? 'Scanning…' : 'Run scan'}
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                onClick={checkSuspicious} 
+                disabled={checking}
+                className="h-10 border-2 border-black bg-white px-4 text-xs font-semibold uppercase tracking-[0.08em] text-black hover:bg-black hover:text-white disabled:opacity-50"
+              >
+                {checking ? 'SCANNING…' : 'RUN SCAN'}
               </Button>
             </div>
-            <div className="mt-2 space-y-2">
+            <div className="space-y-3">
               {flags.length ? (
                 flags.map((flag) => (
                   <div
                     key={flag.expenseId}
-                    className={`flex items-start justify-between rounded-lg border px-3 py-2 text-sm ${
+                    className={`border-2 p-4 ${
                       flag.severity === 'high'
-                        ? 'border-red-400/60'
+                        ? 'border-black bg-[#FF4F00]'
                         : flag.severity === 'medium'
-                          ? 'border-amber-300/60'
-                          : 'border-sky-300/50'
+                          ? 'border-black bg-black text-white'
+                          : 'border-black bg-white'
                     }`}
                   >
-                    <div className="space-y-1">
-                      <div className="font-semibold">Expense {flag.expenseId}</div>
-                      <div className="text-muted-foreground">{flag.reason}</div>
-                    </div>
-                    <Badge
-                      variant="outline"
-                      className={
+                    <div className="mb-2 flex items-start justify-between">
+                      <div style={{ textAlign: 'left' }}>
+                        <div className="text-sm font-bold uppercase tracking-[0.08em]">
+                          EXPENSE {flag.expenseId}
+                        </div>
+                        <div className={`mt-1 text-xs font-normal tracking-[-0.01em] ${
+                          flag.severity === 'high' ? 'text-white' : flag.severity === 'medium' ? 'text-white' : 'text-black/60'
+                        }`}>
+                          {flag.reason}
+                        </div>
+                      </div>
+                      <div className={`px-2 py-1 text-[10px] font-bold uppercase tracking-[0.08em] ${
                         flag.severity === 'high'
-                          ? 'border-red-400/60 text-red-200'
+                          ? 'bg-white text-[#FF4F00]'
                           : flag.severity === 'medium'
-                            ? 'border-amber-300/60 text-amber-200'
-                            : 'border-sky-300/60 text-sky-200'
-                      }
-                    >
-                      {flag.severity}
-                    </Badge>
+                            ? 'bg-white text-black'
+                            : 'bg-black text-white'
+                      }`}>
+                        {flag.severity.toUpperCase()}
+                      </div>
+                    </div>
                   </div>
                 ))
               ) : (
                 <EmptyState
                   title="No flags yet."
-                  description="We’ll highlight outliers, duplicates, and missing info when we spot them."
+                  description="We'll highlight outliers, duplicates, and missing info when we spot them."
                 />
               )}
             </div>
           </div>
 
-          <div className="rounded-lg border border-border/60 bg-background/50 p-3">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                  Smart suggestions
+          <div className="border-2 border-black bg-white p-4">
+            <div className="mb-4 flex items-center justify-between">
+              <div style={{ textAlign: 'left' }}>
+                <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-black/60">
+                  SMART SUGGESTIONS
                 </p>
-                <p className="text-sm text-foreground">Split rules</p>
+                <p className="mt-1 text-sm font-semibold text-black">SPLIT RULES</p>
               </div>
-              <Badge variant="outline">Beta</Badge>
+              <div className="border-2 border-black bg-white px-3 py-1">
+                <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-black">BETA</span>
+              </div>
             </div>
-            <div className="mt-2 space-y-2">
+            <div className="space-y-3">
               {suggestions.length ? (
                 suggestions.map((rule) => (
                   <div
                     key={`${rule.trigger.type}-${rule.trigger.value}-${rule.participants.join('-')}`}
-                    className="flex items-start justify-between gap-3 rounded-lg border border-border/60 px-3 py-2 text-sm"
+                    className="border-2 border-black bg-white p-4"
                   >
-                    <div className="space-y-1">
-                      <div className="font-semibold">{rule.ruleName}</div>
-                      <div className="text-muted-foreground">
-                        Trigger: {rule.trigger.type} “{rule.trigger.value}” · Split {rule.splitType} between{' '}
+                    <div className="mb-3" style={{ textAlign: 'left' }}>
+                      <div className="text-sm font-bold uppercase tracking-[0.08em] text-black">
+                        {rule.ruleName.toUpperCase()}
+                      </div>
+                      <div className="mt-2 text-xs font-normal leading-relaxed tracking-[-0.01em] text-black/60">
+                        Trigger: {rule.trigger.type} "{rule.trigger.value}" · Split {rule.splitType} between{' '}
                         {rule.participants.map((id) => getName(id)).join(', ')}
                       </div>
                     </div>
-                    <div className="flex gap-2">
-                      <Button variant="ghost" size="sm" onClick={() => handleRuleDismiss(rule)}>
-                        Dismiss
+                    <div className="flex gap-3">
+                      <Button 
+                        variant="ghost" 
+                        size="sm" 
+                        onClick={() => handleRuleDismiss(rule)}
+                        className="h-10 flex-1 border-2 border-black bg-white text-xs font-semibold uppercase tracking-[0.08em] text-black hover:bg-black hover:text-white"
+                      >
+                        DISMISS
                       </Button>
-                      <Button size="sm" onClick={() => handleRuleAccept(rule)}>
-                        Accept
+                      <Button 
+                        size="sm" 
+                        onClick={() => handleRuleAccept(rule)}
+                        className="h-10 flex-1 border-2 border-black bg-[#FF4F00] text-xs font-semibold uppercase tracking-[0.08em] text-white hover:bg-[#FF4F00]/90"
+                      >
+                        ACCEPT
                       </Button>
                     </div>
                   </div>
@@ -526,63 +664,90 @@ export const ExpensesPage = ({
 
       <div ref={historyRef}>
         <SectionCard
-          title="History"
+          title="HISTORY"
           description="Recent expenses."
-          badge={<Badge variant="outline">Log</Badge>}
-          contentClassName="space-y-3"
+          badge={
+            <div className="border-2 border-black bg-white px-3 py-1">
+              <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-black">LOG</span>
+            </div>
+          }
+          contentClassName="space-y-0"
         >
           {expenses.length ? (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Date</TableHead>
-                  <TableHead>Description</TableHead>
-                  <TableHead>Payer</TableHead>
-                  <TableHead className="text-right">Amount</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
+            <div className="border-2 border-black bg-white">
+              <div className="grid grid-cols-[120px,2fr,120px,100px,80px] border-b-2 border-black px-4 py-3">
+                <TableHead className="text-[11px] font-bold uppercase tracking-[0.14em] text-black" style={{ textAlign: 'left' }}>
+                  DATE
+                </TableHead>
+                <TableHead className="text-[11px] font-bold uppercase tracking-[0.14em] text-black" style={{ textAlign: 'left' }}>
+                  DESCRIPTION
+                </TableHead>
+                <TableHead className="text-[11px] font-bold uppercase tracking-[0.14em] text-black" style={{ textAlign: 'left' }}>
+                  PAYER
+                </TableHead>
+                <TableHead className="text-[11px] font-bold uppercase tracking-[0.14em] text-black" style={{ textAlign: 'left' }}>
+                  AMOUNT
+                </TableHead>
+                <TableHead className="text-[11px] font-bold uppercase tracking-[0.14em] text-black" style={{ textAlign: 'left' }}>
+                  ACTIONS
+                </TableHead>
+              </div>
+              <div>
                 {expenses
                   .slice()
                   .reverse()
-                  .map((expense) => {
+                  .map((expense, index) => {
                     const share = expense.participants.length ? expense.amount / expense.participants.length : 0
                     return (
-                      <TableRow key={expense.id}>
-                        <TableCell className="text-muted-foreground">{formatDate(expense.createdAt)}</TableCell>
-                        <TableCell>
-                          <div className="font-semibold">{expense.description}</div>
-                          <div className="mt-1 flex flex-wrap gap-1 text-xs text-muted-foreground">
+                      <div
+                        key={expense.id}
+                        className={`grid grid-cols-[120px,2fr,120px,100px,80px] px-4 py-4 ${
+                          index < expenses.length - 1 ? 'border-b border-black' : ''
+                        }`}
+                      >
+                        <TableCell className="text-xs font-normal tracking-[-0.01em] text-black/60" style={{ textAlign: 'left' }}>
+                          {formatDate(expense.createdAt)}
+                        </TableCell>
+                        <TableCell style={{ textAlign: 'left' }}>
+                          <div className="text-sm font-bold uppercase tracking-[0.08em] text-black">
+                            {expense.description.toUpperCase()}
+                          </div>
+                          <div className="mt-2 flex flex-wrap gap-2">
                             {expense.participants.map((participantId) => (
-                              <span key={participantId} className="rounded bg-muted/30 px-2 py-0.5">
-                                {getName(participantId)}
-                                <span className="ml-1 text-[11px] text-muted-foreground">
-                                  {participantId === expense.payerId ? 'payer' : formatAmount(share)}
+                              <span 
+                                key={participantId} 
+                                className="border border-black bg-white px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-black"
+                              >
+                                {getName(participantId).toUpperCase()}
+                                <span className="ml-1 text-[10px] font-normal text-black/60">
+                                  {participantId === expense.payerId ? 'PAYER' : formatAmount(share)}
                                 </span>
                               </span>
                             ))}
                           </div>
                         </TableCell>
-                        <TableCell className="text-muted-foreground">{getName(expense.payerId)}</TableCell>
-                        <TableCell className="text-right font-semibold text-amber-200">
+                        <TableCell className="text-xs font-medium text-black/80" style={{ textAlign: 'left' }}>
+                          {getName(expense.payerId).toUpperCase()}
+                        </TableCell>
+                        <TableCell className="text-sm font-bold tracking-[-0.02em] text-[#FF4F00]" style={{ textAlign: 'left' }}>
                           {formatAmount(expense.amount)}
                         </TableCell>
-                        <TableCell className="text-right">
+                        <TableCell style={{ textAlign: 'left' }}>
                           <Button
                             variant="ghost"
                             size="sm"
                             aria-label="Delete expense"
                             onClick={() => deleteExpense(expense.id)}
+                            className="h-8 w-8 border-2 border-black bg-white p-0 text-lg font-bold text-black hover:bg-black hover:text-white"
                           >
                             ×
                           </Button>
                         </TableCell>
-                      </TableRow>
+                      </div>
                     )
                   })}
-              </TableBody>
-            </Table>
+              </div>
+            </div>
           ) : (
             <EmptyState
               title="No expenses yet."

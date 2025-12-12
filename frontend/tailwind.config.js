@@ -42,9 +42,16 @@ export default {
         },
       },
       borderRadius: {
-        lg: 'var(--radius)',
-        md: 'calc(var(--radius) - 2px)',
-        sm: 'calc(var(--radius) - 4px)',
+        lg: '0px', /* Swiss: No rounded corners */
+        md: '0px',
+        sm: '0px',
+      },
+      fontFamily: {
+        sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', '"Helvetica Neue"', 'Arial', 'sans-serif'],
+      },
+      letterSpacing: {
+        'swiss-wide': '0.14em',
+        'swiss-tight': '-0.02em',
       },
       keyframes: {
         'accordion-down': {

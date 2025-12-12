@@ -1,5 +1,5 @@
 import React from 'react'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
 
 type SectionCardProps = {
@@ -19,18 +19,35 @@ export const SectionCard = ({
   className,
   contentClassName,
 }: SectionCardProps) => (
-  <Card className={cn('border-border/60 bg-card/60', className)}>
-    <CardHeader className="flex flex-col gap-2 p-4 pb-3 sm:flex-row sm:items-start sm:justify-between md:p-6 md:pb-4">
-      <div className="space-y-1">
-        <CardTitle className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-          {title}
-        </CardTitle>
-        {description ? (
-          <CardDescription className="text-sm text-muted-foreground">{description}</CardDescription>
+  <Card className={cn('border-2 border-black bg-white', className)}>
+    <CardHeader className="border-b-2 border-black p-6">
+      <div className="flex items-start justify-between gap-4">
+        <div className="flex-1" style={{ textAlign: 'left' }}>
+          {/* Swiss: Uppercase label with wide letter spacing */}
+          <CardTitle 
+            className="text-[11px] font-bold uppercase leading-tight tracking-[0.14em] text-black"
+            style={{ textAlign: 'left' }}
+          >
+            {title}
+          </CardTitle>
+          {description ? (
+            <p 
+              className="mt-2 text-sm font-normal leading-relaxed tracking-[-0.01em] text-black/60"
+              style={{ textAlign: 'left' }}
+            >
+              {description}
+            </p>
+          ) : null}
+        </div>
+        {badge ? (
+          <div className="flex-shrink-0" style={{ textAlign: 'left' }}>
+            {badge}
+          </div>
         ) : null}
       </div>
-      {badge ? <div className="pt-1">{badge}</div> : null}
     </CardHeader>
-    <CardContent className={cn('pt-0', contentClassName)}>{children}</CardContent>
+    <CardContent className={cn('p-6', contentClassName)} style={{ textAlign: 'left' }}>
+      {children}
+    </CardContent>
   </Card>
 )

@@ -35,6 +35,12 @@ export type Preferences = {
   autoIncludePayer: boolean
   showSettlements: boolean
   notificationsEnabled: boolean
+  notifyGroupAdds: boolean
+  notifyExpenseChanges: boolean
+  notifyNews: boolean
+  allowSuggestions: boolean
+  timezone: string
+  language: string
 }
 
 export type ReceiptItem = {
