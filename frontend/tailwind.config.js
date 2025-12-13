@@ -4,7 +4,6 @@ const animate = require('tailwindcss-animate')
 module.exports = {
   darkMode: ['class'],
   content: [
-    './index.html',
     './src/**/*.{js,ts,jsx,tsx}',
     './app/**/*.{js,ts,jsx,tsx}',
   ],
