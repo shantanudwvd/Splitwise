@@ -2,6 +2,7 @@ const groupModel = require('../models/groupModel')
 const invitationModel = require('../models/invitationModel')
 const emailService = require('../services/emailService')
 const userModel = require('../models/userModel')
+const activityModel = require('../models/activityModel')
 const logger = require('../config/logger')
 
 const listGroups = async (req, res) => {

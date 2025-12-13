@@ -1,4 +1,4 @@
-const { OpenAI } = require('openai')
+const OpenAI = require('openai')
 const logger = require('../config/logger')
 const expenseModel = require('../models/expenseModel')
 const friendModel = require('../models/friendModel')

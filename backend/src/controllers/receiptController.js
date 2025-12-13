@@ -3,7 +3,7 @@ const path = require('path')
 const logger = require('../config/logger')
 const { parseReceipt } = require('../services/receiptParser')
 const { suggestCategory } = require('../services/categorySuggester')
-const { OpenAI } = require('openai')
+const OpenAI = require('openai')
 
 const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY,

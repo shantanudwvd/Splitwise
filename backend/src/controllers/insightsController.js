@@ -4,7 +4,7 @@ const groupModel = require('../models/groupModel')
 const expenseModel = require('../models/expenseModel')
 const friendModel = require('../models/friendModel')
 const budgetModel = require('../models/budgetModel')
-const { OpenAI } = require('openai')
+const OpenAI = require('openai')
 
 const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY,
