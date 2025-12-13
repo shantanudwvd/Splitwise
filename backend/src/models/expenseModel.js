@@ -12,7 +12,7 @@ const listForUserOrGroups = (userId, groupIds = [], includePersonal = true) => {
     or.push({ groupId: { $in: groupIds } })
   }
   const match = or.length ? { $or: or } : { userId }
-  return collection().find(match).sort({ createdAt: 1 }).toArray()
+  return collection().find(match).sort({ createdAt: -1 }).toArray()
 }
 
 const listByGroup = (userId, groupId, monthsBack = 6, memberGroupIds = []) => {
@@ -33,20 +33,31 @@ const listByGroup = (userId, groupId, monthsBack = 6, memberGroupIds = []) => {
 }
 
 const createExpense = async (payload) => {
+  // Support both old format (payerId, participants) and new format (paidBy, splitWith)
+  const paidBy = payload.paidBy || payload.payerId
+  const splitWith = payload.splitWith || payload.participants || []
+  const date = payload.date || payload.createdAt
+  
   const doc = {
     description: payload.description,
     amount: Number(payload.amount),
-    payerId: payload.payerId,
-    participants: payload.participants,
+    paidBy,
+    payerId: paidBy, // Keep for backward compatibility
+    splitWith,
+    participants: splitWith, // Keep for backward compatibility
     userId: payload.userId,
     currency: payload.currency || 'USD',
     splitType: payload.splitType || 'equal',
     splits: payload.splits || [],
-    category: payload.category || 'Other',
+    category: payload.category || 'other',
     categoryConfidence:
       typeof payload.categoryConfidence === 'number' ? payload.categoryConfidence : null,
     groupId: payload.groupId || null,
-    createdAt: payload.createdAt ? new Date(payload.createdAt) : new Date(),
+    aiCategorized: payload.aiCategorized || false,
+    merchant: payload.merchant || null,
+    tags: payload.tags || [],
+    date: date ? new Date(date) : new Date(),
+    createdAt: date ? new Date(date) : new Date(),
     updatedAt: new Date(),
   }
   const result = await collection().insertOne(doc)
@@ -54,14 +65,20 @@ const createExpense = async (payload) => {
     id: result.insertedId.toString(),
     description: doc.description,
     amount: doc.amount,
-    payerId: doc.payerId,
-    participants: doc.participants,
+    paidBy: doc.paidBy,
+    payerId: doc.paidBy, // Backward compatibility
+    splitWith: doc.splitWith,
+    participants: doc.splitWith, // Backward compatibility
     currency: doc.currency,
     splitType: doc.splitType,
     splits: doc.splits,
     category: doc.category,
     categoryConfidence: doc.categoryConfidence,
     groupId: doc.groupId,
+    aiCategorized: doc.aiCategorized,
+    merchant: doc.merchant,
+    tags: doc.tags,
+    date: doc.date.toISOString().split('T')[0],
     createdAt: doc.createdAt.toISOString(),
     updatedAt: doc.updatedAt.toISOString(),
   }

@@ -19,20 +19,19 @@ export const SectionCard = ({
   className,
   contentClassName,
 }: SectionCardProps) => (
-  <Card className={cn('border-2 border-black bg-white', className)}>
-    <CardHeader className="border-b-2 border-black p-6">
+  <Card className={cn('', className)}>
+    <CardHeader className="border-b border-border">
       <div className="flex items-start justify-between gap-4">
         <div className="flex-1" style={{ textAlign: 'left' }}>
-          {/* Swiss: Uppercase label with wide letter spacing */}
           <CardTitle 
-            className="text-[11px] font-bold uppercase leading-tight tracking-[0.14em] text-black"
+            className="font-semibold text-foreground"
             style={{ textAlign: 'left' }}
           >
             {title}
           </CardTitle>
           {description ? (
             <p 
-              className="mt-2 text-sm font-normal leading-relaxed tracking-[-0.01em] text-black/60"
+              className="mt-2 text-sm text-muted-foreground"
               style={{ textAlign: 'left' }}
             >
               {description}
@@ -46,7 +45,7 @@ export const SectionCard = ({
         ) : null}
       </div>
     </CardHeader>
-    <CardContent className={cn('p-6', contentClassName)} style={{ textAlign: 'left' }}>
+    <CardContent className={cn('', contentClassName)} style={{ textAlign: 'left' }}>
       {children}
     </CardContent>
   </Card>

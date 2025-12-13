@@ -1,8 +1,10 @@
 const expensesModel = require('../models/expenseModel')
 const participantsModel = require('../models/participantModel')
 const groupModel = require('../models/groupModel')
+const activityModel = require('../models/activityModel')
+const friendModel = require('../models/friendModel')
 const { parseNaturalExpense } = require('../services/naturalLanguageExpenseParser')
-const { suggestCategory } = require('../services/categorySuggester')
+const { suggestCategory, normalizeCategory, toFrontendCategory } = require('../services/categorySuggester')
 const logger = require('../config/logger')
 
 const listExpenses = async (req, res) => {
@@ -22,15 +24,21 @@ const listExpenses = async (req, res) => {
       id: row._id.toString(),
       description: row.description,
       amount: Number(row.amount),
-      payerId: row.payerId,
-      participants: row.participants || [],
+      paidBy: row.paidBy || row.payerId,
+      payerId: row.paidBy || row.payerId, // Backward compatibility
+      splitWith: row.splitWith || row.participants || [],
+      participants: row.splitWith || row.participants || [], // Backward compatibility
       currency: row.currency || 'USD',
       splitType: row.splitType || 'equal',
       splits: row.splits || [],
-      category: row.category || 'Other',
+      category: toFrontendCategory(row.category) || 'other',
       categoryConfidence:
         typeof row.categoryConfidence === 'number' ? row.categoryConfidence : null,
       groupId: row.groupId || null,
+      aiCategorized: row.aiCategorized || false,
+      merchant: row.merchant || null,
+      tags: row.tags || [],
+      date: row.date ? (row.date.toISOString ? row.date.toISOString().split('T')[0] : row.date) : (row.createdAt?.toISOString?.() ? row.createdAt.toISOString().split('T')[0] : row.createdAt),
       createdAt: row.createdAt?.toISOString?.() || row.createdAt,
       updatedAt: row.updatedAt?.toISOString?.() || row.updatedAt,
     }))
@@ -45,19 +53,31 @@ const createExpense = async (req, res) => {
   const {
     description,
     amount,
+    paidBy,
     payerId,
+    splitWith,
     participants,
+    date,
     createdAt,
     currency,
     splitType,
     splits,
     category,
     groupId,
+    aiCategorized,
+    merchant,
+    tags,
   } = req.body
-  if (!description || !amount || !payerId || !Array.isArray(participants)) {
+  
+  // Support both old and new format
+  const finalPaidBy = paidBy || payerId
+  const finalSplitWith = splitWith || participants || []
+  const finalDate = date || createdAt
+  
+  if (!description || !amount || !finalPaidBy || !Array.isArray(finalSplitWith)) {
     return res
       .status(400)
-      .json({ message: 'Description, amount, payer, and participants required.' })
+      .json({ message: 'Description, amount, paidBy, and splitWith required.' })
   }
   const cleanAmount = Number(amount)
   if (!Number.isFinite(cleanAmount) || cleanAmount <= 0) {
@@ -77,26 +97,54 @@ const createExpense = async (req, res) => {
         amount: cleanAmount,
         groupName: groupId,
       })
-      finalCategory = suggestion.category
+      finalCategory = toFrontendCategory(suggestion.category)
       categoryConfidence = suggestion.confidence
     } else {
+      // Normalize category to backend format, then convert back to frontend format
+      finalCategory = toFrontendCategory(normalizeCategory(finalCategory))
       categoryConfidence = 1
     }
 
     const expense = await expensesModel.createExpense({
       description: description.trim(),
       amount: cleanAmount,
-      payerId,
-      participants,
+      paidBy: finalPaidBy,
+      payerId: finalPaidBy, // Backward compatibility
+      splitWith: finalSplitWith,
+      participants: finalSplitWith, // Backward compatibility
       userId: req.user.id,
-      createdAt,
+      date: finalDate,
+      createdAt: finalDate, // Backward compatibility
       currency,
       splitType,
       splits,
       category: finalCategory,
       categoryConfidence,
       groupId: normalizedGroupId,
+      aiCategorized: aiCategorized || false,
+      merchant: merchant || null,
+      tags: tags || [],
     })
+    
+    // Create activity
+    try {
+      await activityModel.createActivity({
+        userId: req.user.id,
+        type: 'expense_added',
+        description: `You added "${expense.description}"`,
+        amount: expense.amount,
+        date: expense.date || expense.createdAt,
+        relatedId: expense.id,
+        relatedType: 'expense',
+      })
+    } catch (activityError) {
+      logger.warn('Failed to create activity', { error: activityError })
+    }
+    
+    // Update friend balances if applicable
+    // Note: Friend balances are managed client-side in this implementation
+    // This is a placeholder for future server-side balance tracking
+    
     res.status(201).json({ expense })
   } catch (error) {
     logger.error('Create expense error', { error })

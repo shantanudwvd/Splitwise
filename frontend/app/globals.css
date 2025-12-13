@@ -1,0 +1,78 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 0 0% 98%;
+    --foreground: 0 0% 20%;
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 20%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 0 0% 20%;
+    --primary: 25 95% 53%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 0 0% 96%;
+    --secondary-foreground: 0 0% 25%;
+    --muted: 0 0% 96%;
+    --muted-foreground: 0 0% 50%;
+    --accent: 0 0% 96%;
+    --accent-foreground: 0 0% 25%;
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 0 0% 92%;
+    --input: 0 0% 92%;
+    --ring: 25 95% 53%;
+    --radius: 0.625rem;
+  }
+
+  .dark {
+    --background: 0 0% 15%;
+    --foreground: 0 0% 96%;
+    --card: 0 0% 18%;
+    --card-foreground: 0 0% 96%;
+    --popover: 0 0% 18%;
+    --popover-foreground: 0 0% 96%;
+    --primary: 25 95% 65%;
+    --primary-foreground: 0 0% 15%;
+    --secondary: 0 0% 25%;
+    --secondary-foreground: 0 0% 96%;
+    --muted: 0 0% 25%;
+    --muted-foreground: 0 0% 65%;
+    --accent: 0 0% 25%;
+    --accent-foreground: 0 0% 96%;
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 96%;
+    --border: 0 0% 28%;
+    --input: 0 0% 28%;
+    --ring: 25 80% 50%;
+  }
+}
+
+body {
+  background-image: radial-gradient(circle at top, rgba(16, 185, 129, 0.08), transparent 45%),
+    radial-gradient(circle at 80% 0, rgba(59, 130, 246, 0.08), transparent 40%);
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground font-[Inter,sans-serif];
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background-image: radial-gradient(circle at 20% 20%, rgba(16, 185, 129, 0.08), transparent 35%),
+      radial-gradient(circle at 70% 0, rgba(14, 165, 233, 0.08), transparent 35%);
+    pointer-events: none;
+    z-index: -1;
+  }
+}
+
+.hairline-divider {
+  border-bottom: 1px solid rgba(148, 163, 184, 0.3);
+  margin-bottom: 0.5rem;
+}

@@ -8,5 +8,6 @@ const router = express.Router()
 
 router.use(auth)
 router.post('/parse', upload.single('receipt'), controller.parse)
+router.post('/', controller.scanReceipt)
 
 module.exports = router

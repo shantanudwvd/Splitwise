@@ -13,10 +13,17 @@ dist-ssr
 *.local
 frontend/node_modules
 frontend/dist
+frontend/.next
 backend/node_modules
 backend/dist
+# Environment variables
+.env
+.env.local
+.env.*.local
 frontend/.env
+frontend/.env.local
 backend/.env
+backend/.env.local
 
 # Editor directories and files
 .vscode/*

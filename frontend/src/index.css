@@ -1,64 +1,70 @@
-/* Swiss/International Typographic Style */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&display=swap');
+/* Modern Design System - Adapted from v0 */
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap');
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 :root {
-  /* Swiss Color Palette: Stark White, Jet Black, International Orange */
-  --background: 0 0% 100%;
-  --foreground: 0 0% 0%;
+  --background: 0 0% 98%;
+  --foreground: 0 0% 20%;
   --card: 0 0% 100%;
-  --card-foreground: 0 0% 0%;
+  --card-foreground: 0 0% 20%;
   --popover: 0 0% 100%;
-  --popover-foreground: 0 0% 0%;
-  --primary: 16 100% 50%; /* International Orange */
+  --popover-foreground: 0 0% 20%;
+  --primary: 25 95% 53%;
   --primary-foreground: 0 0% 100%;
   --secondary: 0 0% 96%;
-  --secondary-foreground: 0 0% 0%;
-  --muted: 0 0% 98%;
-  --muted-foreground: 0 0% 45%;
-  --accent: 16 100% 50%; /* International Orange */
-  --accent-foreground: 0 0% 100%;
-  --destructive: 0 0% 0%;
+  --secondary-foreground: 0 0% 25%;
+  --muted: 0 0% 96%;
+  --muted-foreground: 0 0% 50%;
+  --accent: 0 0% 96%;
+  --accent-foreground: 0 0% 25%;
+  --destructive: 0 84% 60%;
   --destructive-foreground: 0 0% 100%;
-  --border: 0 0% 90%;
-  --input: 0 0% 100%;
-  --ring: 16 100% 50%;
-  --radius: 0px; /* No rounded corners - geometric precision */
+  --border: 0 0% 92%;
+  --input: 0 0% 92%;
+  --ring: 25 95% 53%;
+  --radius: 0.625rem;
+  --sidebar: 0 0% 100%;
+  --sidebar-foreground: 0 0% 20%;
+  --sidebar-primary: 25 95% 53%;
+  --sidebar-primary-foreground: 0 0% 100%;
+  --sidebar-accent: 0 0% 96%;
+  --sidebar-accent-foreground: 0 0% 25%;
+  --sidebar-border: 0 0% 92%;
+  --sidebar-ring: 25 95% 53%;
 
-  /* Swiss Typography: Helvetica/Akzidenz-Grotesque style */
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', 'Arial', sans-serif;
-  line-height: 1.5;
-  font-weight: 400;
-  color: #000000;
-  background-color: #ffffff;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  letter-spacing: -0.01em;
+  font-family: "DM Sans", "Inter", system-ui, sans-serif;
 }
 
 .dark {
-  --background: 0 0% 100%;
-  --foreground: 0 0% 0%;
-  --card: 0 0% 100%;
-  --card-foreground: 0 0% 0%;
-  --popover: 0 0% 100%;
-  --popover-foreground: 0 0% 0%;
-  --primary: 16 100% 50%;
-  --primary-foreground: 0 0% 100%;
-  --secondary: 0 0% 96%;
-  --secondary-foreground: 0 0% 0%;
-  --muted: 0 0% 98%;
-  --muted-foreground: 0 0% 45%;
-  --accent: 16 100% 50%;
-  --accent-foreground: 0 0% 100%;
-  --destructive: 0 0% 0%;
-  --destructive-foreground: 0 0% 100%;
-  --border: 0 0% 90%;
-  --input: 0 0% 100%;
-  --ring: 16 100% 50%;
+  --background: 0 0% 15%;
+  --foreground: 0 0% 96%;
+  --card: 0 0% 18%;
+  --card-foreground: 0 0% 96%;
+  --popover: 0 0% 18%;
+  --popover-foreground: 0 0% 96%;
+  --primary: 25 95% 65%;
+  --primary-foreground: 0 0% 15%;
+  --secondary: 0 0% 25%;
+  --secondary-foreground: 0 0% 96%;
+  --muted: 0 0% 25%;
+  --muted-foreground: 0 0% 65%;
+  --accent: 0 0% 25%;
+  --accent-foreground: 0 0% 96%;
+  --destructive: 0 72% 51%;
+  --destructive-foreground: 0 0% 96%;
+  --border: 0 0% 28%;
+  --input: 0 0% 28%;
+  --ring: 25 80% 50%;
+  --sidebar: 0 0% 18%;
+  --sidebar-foreground: 0 0% 96%;
+  --sidebar-primary: 25 95% 65%;
+  --sidebar-primary-foreground: 0 0% 15%;
+  --sidebar-accent: 0 0% 25%;
+  --sidebar-accent-foreground: 0 0% 96%;
+  --sidebar-border: 0 0% 28%;
+  --sidebar-ring: 25 80% 50%;
 }
 
 *,
@@ -67,11 +73,15 @@
   box-sizing: border-box;
 }
 
-body {
-  margin: 0;
-  min-height: 100vh;
-  background: #ffffff;
-  color: #000000;
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+    margin: 0;
+    min-height: 100vh;
+  }
 }
 
 a {
@@ -81,6 +91,56 @@ a {
 
 #root {
   min-height: 100vh;
+}
+
+/* Dark-mode overrides for hard-coded Swiss utilities */
+.dark .bg-white {
+  background-color: hsl(var(--card)) !important;
+}
+
+.dark .bg-white\/50 {
+  background-color: hsl(var(--card) / 0.5) !important;
+}
+
+.dark .text-black {
+  color: hsl(var(--foreground)) !important;
+}
+
+.dark .text-black\/40 {
+  color: hsl(var(--foreground) / 0.4) !important;
+}
+
+.dark .text-black\/50 {
+  color: hsl(var(--foreground) / 0.5) !important;
+}
+
+.dark .text-black\/60 {
+  color: hsl(var(--foreground) / 0.6) !important;
+}
+
+.dark .text-black\/80 {
+  color: hsl(var(--foreground) / 0.8) !important;
+}
+
+.dark .border-black {
+  border-color: hsl(var(--foreground)) !important;
+}
+
+.dark .placeholder\:text-black\/40::placeholder {
+  color: hsl(var(--foreground) / 0.4) !important;
+}
+
+/* Light mode overrides */
+.light .bg-white {
+  background-color: hsl(var(--card)) !important;
+}
+
+.light .text-black {
+  color: hsl(var(--foreground)) !important;
+}
+
+.light .border-black {
+  border-color: hsl(var(--border)) !important;
 }
 
 /* Swiss Typography Utilities */

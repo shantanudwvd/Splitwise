@@ -1,8 +1,10 @@
-import { Link, useLocation } from 'react-router-dom'
-import { Menu } from 'lucide-react'
+"use client"
+
+import Link from 'next/link'
+import { usePathname } from 'next/navigation'
+import { Menu, Moon, Sun } from 'lucide-react'
 import type { Group } from '@/types'
 import { Button } from './ui/button'
-import { Select } from './ui/select'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -19,19 +21,23 @@ export const NavBar = ({
   groups,
   activeGroupId,
   onGroupChange,
+  theme,
+  onToggleTheme,
 }: {
   currentUserName: string
   onSignOut: () => void
   groups: Group[]
   activeGroupId: string | null
   onGroupChange: (id: string | null) => void
+  theme: 'light' | 'dark'
+  onToggleTheme: () => void
 }) => {
-  const location = useLocation()
+  const pathname = usePathname()
   const links = [
-    { to: '/', label: 'DASHBOARD' },
-    { to: '/people', label: 'PEOPLE' },
-    { to: '/expenses', label: 'EXPENSES' },
-    { to: '/profile', label: 'PROFILE' },
+    { href: '/', label: 'DASHBOARD' },
+    { href: '/people', label: 'PEOPLE' },
+    { href: '/expenses', label: 'EXPENSES' },
+    { href: '/profile', label: 'PROFILE' },
   ]
 
   return (
@@ -41,7 +47,7 @@ export const NavBar = ({
         <div className="flex items-center gap-4">
           <div className="h-3 w-3 bg-[#FF4F00]" />
           <Link 
-            to="/" 
+            href="/" 
             className="text-xl font-bold tracking-[-0.02em] text-black transition-opacity hover:opacity-70"
             style={{ textAlign: 'left' }}
           >
@@ -52,15 +58,15 @@ export const NavBar = ({
         {/* Desktop Navigation: Swiss grid alignment */}
         <div className="hidden items-center gap-0 md:flex">
           {links.map((link) => {
-            const active = location.pathname === link.to
+            const active = pathname === link.href
             return (
               <Link
-                key={link.to}
-                to={link.to}
+                key={link.href}
+                href={link.href}
                 className={`px-4 py-3 text-[11px] font-semibold uppercase tracking-[0.14em] transition-colors ${
                   active
-                    ? 'bg-black text-white'
-                    : 'text-black hover:bg-black hover:text-white'
+                    ? 'bg-black text-white dark:bg-white dark:text-black'
+                    : 'text-black hover:bg-black hover:text-white dark:hover:bg-white dark:hover:text-black'
                 }`}
                 style={{ textAlign: 'left' }}
               >
@@ -72,10 +78,10 @@ export const NavBar = ({
 
         {/* Desktop Actions: Right-aligned, minimal */}
         <div className="hidden items-center gap-4 md:flex">
-          <Select
+          <select
             value={activeGroupId ?? ''}
             onChange={(event) => onGroupChange(event.target.value || null)}
-            className="h-9 border-2 border-black bg-white text-xs font-medium uppercase tracking-[0.08em]"
+            className="h-9 text-xs uppercase tracking-[0.08em] rounded-md border border-input bg-background px-3 py-2 focus:outline-none focus:ring-2 focus:ring-ring"
           >
             <option value="">PERSONAL</option>
             {groups.map((group) => (
@@ -83,7 +89,26 @@ export const NavBar = ({
                 {group.name.toUpperCase()} ({group.memberCount})
               </option>
             ))}
-          </Select>
+          </select>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={onToggleTheme}
+            className="h-9 border-2 border-black bg-white px-3 text-xs font-semibold uppercase tracking-[0.08em] text-black hover:bg-black hover:text-white"
+            aria-label="Toggle dark mode"
+          >
+            {theme === 'dark' ? (
+              <span className="flex items-center gap-2">
+                <Sun className="h-4 w-4" />
+                LIGHT
+              </span>
+            ) : (
+              <span className="flex items-center gap-2">
+                <Moon className="h-4 w-4" />
+                DARK
+              </span>
+            )}
+          </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button 
@@ -94,14 +119,14 @@ export const NavBar = ({
                 {currentUserName.toUpperCase()}
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="border-2 border-black bg-white">
-              <DropdownMenuLabel className="text-[11px] font-semibold uppercase tracking-[0.14em] text-black">
+            <DropdownMenuContent align="end">
+              <DropdownMenuLabel>
                 SESSION
               </DropdownMenuLabel>
-              <DropdownMenuSeparator className="bg-black" />
+              <DropdownMenuSeparator />
               <DropdownMenuItem 
                 onClick={onSignOut}
-                className="text-xs font-medium uppercase tracking-[0.08em] text-black focus:bg-black focus:text-white"
+                className="text-xs font-medium uppercase tracking-[0.08em] text-black"
               >
                 SIGN OUT
               </DropdownMenuItem>
@@ -130,10 +155,10 @@ export const NavBar = ({
               </SheetHeader>
               <div className="flex flex-col gap-0 p-0">
                 <div className="border-b-2 border-black p-4">
-                  <Select
+                  <select
                     value={activeGroupId ?? ''}
                     onChange={(event) => onGroupChange(event.target.value || null)}
-                    className="h-10 w-full border-2 border-black bg-white text-xs font-medium uppercase tracking-[0.08em]"
+                    className="h-10 w-full text-xs uppercase tracking-[0.08em] rounded-md border border-input bg-background px-3 py-2 focus:outline-none focus:ring-2 focus:ring-ring"
                   >
                     <option value="">PERSONAL</option>
                     {groups.map((group) => (
@@ -141,18 +166,28 @@ export const NavBar = ({
                         {group.name.toUpperCase()} ({group.memberCount})
                       </option>
                     ))}
-                  </Select>
+                  </select>
+                </div>
+                <div className="border-b-2 border-black p-4">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={onToggleTheme}
+                    className="h-10 w-full border-2 border-black bg-white text-xs font-semibold uppercase tracking-[0.08em] text-black hover:bg-black hover:text-white"
+                  >
+                    {theme === 'dark' ? 'LIGHT MODE' : 'DARK MODE'}
+                  </Button>
                 </div>
                 {links.map((link) => {
-                  const active = location.pathname === link.to
+                  const active = pathname === link.href
                   return (
                     <Link
-                      key={link.to}
-                      to={link.to}
+                      key={link.href}
+                      href={link.href}
                       className={`px-6 py-4 text-[11px] font-semibold uppercase tracking-[0.14em] transition-colors ${
                         active
-                          ? 'bg-black text-white'
-                          : 'border-b border-black text-black hover:bg-black hover:text-white'
+                          ? 'bg-black text-white dark:bg-white dark:text-black'
+                          : 'border-b border-black text-black hover:bg-black hover:text-white dark:hover:bg-white dark:hover:text-black'
                       }`}
                       style={{ textAlign: 'left' }}
                     >

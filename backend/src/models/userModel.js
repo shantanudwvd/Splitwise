@@ -30,10 +30,36 @@ const updatePreferences = async (userId, preferences) =>
     { $set: { preferences, updatedAt: new Date() } },
   )
 
+const getProfile = async (userId) => {
+  const doc = await findById(userId)
+  if (!doc) return null
+  return {
+    id: doc._id.toString(),
+    name: doc.name,
+    email: doc.email,
+    phone: doc.phone ?? null,
+    avatarUrl: doc.avatarUrl ?? null,
+  }
+}
+
+const updateProfile = async (userId, updates) => {
+  const allowed = {}
+  if ('phone' in updates) allowed.phone = updates.phone
+  if ('avatarUrl' in updates) allowed.avatarUrl = updates.avatarUrl
+  if (Object.keys(allowed).length === 0) return getProfile(userId)
+  await collection().updateOne(
+    { _id: new ObjectId(userId) },
+    { $set: { ...allowed, updatedAt: new Date() } },
+  )
+  return getProfile(userId)
+}
+
 module.exports = {
   findByEmailLower,
   findById,
   createUser,
   getPreferences,
   updatePreferences,
+  getProfile,
+  updateProfile,
 }

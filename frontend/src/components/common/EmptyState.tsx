@@ -11,28 +11,21 @@ type EmptyStateProps = {
 export const EmptyState = ({ title, description, icon, className }: EmptyStateProps) => (
   <div
     className={cn(
-      'border-2 border-dashed border-black bg-white p-8',
+      'border border-dashed border-border bg-card rounded-xl p-8 text-center',
       className,
     )}
-    style={{ textAlign: 'left' }}
   >
     {icon ? (
-      <div className="mb-4 text-black/40" style={{ textAlign: 'left' }}>
+      <div className="mb-4 text-muted-foreground flex justify-center">
         {icon}
       </div>
     ) : null}
-    <div style={{ textAlign: 'left' }}>
-      <p 
-        className="text-base font-bold uppercase tracking-[0.08em] text-black"
-        style={{ textAlign: 'left' }}
-      >
+    <div>
+      <p className="text-base font-medium text-foreground">
         {title}
       </p>
       {description ? (
-        <p 
-          className="mt-2 text-sm font-normal leading-relaxed tracking-[-0.01em] text-black/60"
-          style={{ textAlign: 'left' }}
-        >
+        <p className="mt-2 text-sm text-muted-foreground">
           {description}
         </p>
       ) : null}

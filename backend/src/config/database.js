@@ -16,6 +16,9 @@ const connectDb = async () => {
     db.collection('participants').createIndex({ userId: 1 }),
     db.collection('participants').createIndex({ userId: 1, nameLower: 1 }, { unique: false }),
     db.collection('expenses').createIndex({ userId: 1 }),
+    db.collection('invitations').createIndex({ code: 1 }, { unique: true }),
+    db.collection('invitations').createIndex({ email: 1, status: 1 }),
+    db.collection('invitations').createIndex({ groupId: 1 }),
   ])
 
   logger.info(`Connected to MongoDB ${env.mongoUri}/${env.mongoDb}`)

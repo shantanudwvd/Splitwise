@@ -17,16 +17,15 @@ export const PageHeader = ({ title, description, action, className }: PageHeader
     style={{ textAlign: 'left' }}
   >
     <div className="flex-1">
-      {/* Swiss: Large, flush-left, bold typography */}
       <h1 
-        className="text-4xl font-bold leading-[1.1] tracking-[-0.02em] text-black md:text-5xl"
+        className="text-2xl font-bold text-foreground"
         style={{ textAlign: 'left' }}
       >
-        {title.toUpperCase()}
+        {title}
       </h1>
       {description ? (
         <p 
-          className="mt-4 text-base font-normal leading-relaxed tracking-[-0.01em] text-black/60"
+          className="mt-1 text-muted-foreground"
           style={{ textAlign: 'left' }}
         >
           {description}

@@ -15,12 +15,14 @@ const isMember = async (groupId, userId) => {
   return Boolean(group)
 }
 
-const createGroup = async (ownerId, name) => {
+const createGroup = async (ownerId, name, options = {}) => {
   const now = new Date()
   const doc = {
     name,
     ownerId,
-    memberIds: [ownerId],
+    memberIds: options.members || [ownerId],
+    color: options.color || '#10B981',
+    icon: options.icon || '🏠',
     inviteCodes: [],
     createdAt: now,
     updatedAt: now,
@@ -31,7 +33,30 @@ const createGroup = async (ownerId, name) => {
     name: doc.name,
     ownerId: doc.ownerId,
     memberIds: doc.memberIds,
+    color: doc.color,
+    icon: doc.icon,
   }
+}
+
+const updateGroup = async (groupId, userId, updates) => {
+  const updateDoc = {
+    ...updates,
+    updatedAt: new Date(),
+  }
+  if (updates.name) updateDoc.name = updates.name.trim()
+  
+  await collection().updateOne(
+    { _id: toObjectId(groupId), ownerId: userId },
+    { $set: updateDoc }
+  )
+  return findById(groupId)
+}
+
+const deleteGroup = async (groupId, userId) => {
+  return collection().deleteOne({
+    _id: toObjectId(groupId),
+    ownerId: userId,
+  })
 }
 
 const addInviteCode = async (groupId, createdBy) => {
@@ -57,12 +82,20 @@ const addMember = async (groupId, userId) =>
     { $addToSet: { memberIds: userId }, $set: { updatedAt: new Date() } },
   )
 
+const acceptEmailInvitation = async (groupId, userId) => {
+  await addMember(groupId, userId)
+  return findById(groupId)
+}
+
 module.exports = {
   listForUser,
   findById,
   isMember,
   createGroup,
+  updateGroup,
+  deleteGroup,
   addInviteCode,
   findByInviteCode,
   addMember,
+  acceptEmailInvitation,
 }

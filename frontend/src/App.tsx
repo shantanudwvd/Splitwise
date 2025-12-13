@@ -15,12 +15,20 @@ import type {
   Group,
 } from './types'
 import { buildSettlements, computeLedger, computeTotals, formatCurrency } from './utils/finance'
-import { AuthPage } from './pages/AuthPage'
-import { DashboardPage } from './pages/DashboardPage'
-import { PeoplePage } from './pages/PeoplePage'
-import { ExpensesPage } from './pages/ExpensesPage'
+import { AuthPage } from './page-components/AuthPage'
+import { DashboardPage } from './page-components/DashboardPage'
+import { PeoplePage } from './page-components/PeoplePage'
+import { ExpensesPage } from './page-components/ExpensesPage'
 import { ProtectedLayout } from './layout/ProtectedLayout'
-import { ProfilePage } from './pages/ProfilePage'
+import { ProfilePage } from './page-components/ProfilePage'
+import { BudgetsPage } from './page-components/BudgetsPage'
+import { InsightsPage } from './page-components/InsightsPage'
+import { ActivityPage } from './page-components/ActivityPage'
+import { AddExpensePage } from './page-components/AddExpensePage'
+import { GroupsDetailPage } from './page-components/GroupsDetailPage'
+import { GroupsPage } from './page-components/GroupsPage'
+import { FriendsPage } from './page-components/FriendsPage'
+import { SettingsPage } from './page-components/SettingsPage'
 import { toast } from './components/ui/use-toast'
 import { Toaster } from './components/ui/toaster'
 
@@ -32,6 +40,12 @@ function App() {
     return window.localStorage.getItem('splitwise-token')
   })
   const [currentUser, setCurrentUser] = useState<User | null>(null)
+  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
+    if (typeof window === 'undefined') return 'light'
+    const stored = window.localStorage.getItem('splitwise-theme')
+    if (stored === 'light' || stored === 'dark') return stored
+    return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+  })
   const [preferences, setPreferences] = useState<Preferences>({
     currency: 'USD',
     autoIncludePayer: true,
@@ -102,6 +116,16 @@ function App() {
       window.localStorage.removeItem('splitwise-token')
     }
   }, [authToken])
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    window.localStorage.setItem('splitwise-theme', theme)
+    document.documentElement.classList.toggle('dark', theme === 'dark')
+  }, [theme])
+
+  const toggleTheme = useCallback(() => {
+    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))
+  }, [])
 
   useEffect(() => {
     if (!currentUser) return
@@ -187,6 +211,47 @@ function App() {
     [fetchJSON, notify],
   )
 
+  const saveProfile = useCallback(
+    async (updates: Partial<User>) => {
+      if (!currentUser) return
+      try {
+        const response = await fetchJSON('/profile', {
+          method: 'PUT',
+          body: JSON.stringify(updates),
+        })
+        if (response.user) {
+          setCurrentUser(response.user as User)
+        }
+        notify('Profile saved.')
+      } catch (error) {
+        notify((error as Error).message)
+      }
+    },
+    [fetchJSON, notify, currentUser],
+  )
+
+  const uploadAvatar = useCallback(
+    async (file: File) => {
+      if (!authToken) throw new Error('Unauthorized')
+      const formData = new FormData()
+      formData.append('avatar', file)
+      const res = await fetch(`${API_URL}/profile/avatar`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${authToken}` },
+        body: formData,
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        const message = (data && (data.message || data.error)) || `Request failed (${res.status})`
+        throw new Error(message)
+      }
+      if (data.user) {
+        setCurrentUser(data.user as User)
+      }
+    },
+    [authToken],
+  )
+
   const createGroup = useCallback(
     async (name: string) => {
       const trimmed = name.trim()
@@ -217,6 +282,28 @@ function App() {
       try {
         const response = await fetchJSON(`/groups/${groupId}/invitations`, { method: 'POST' })
         return response.invite as { code: string; expiresAt: string }
+      } catch (error) {
+        notify((error as Error).message)
+        return null
+      }
+    },
+    [fetchJSON, notify],
+  )
+
+  const inviteByEmail = useCallback(
+    async (groupId: string, email: string) => {
+      try {
+        const response = await fetchJSON(`/groups/${groupId}/invitations/email`, {
+          method: 'POST',
+          body: JSON.stringify({ email }),
+        })
+        return response.invitation as {
+          id: string
+          email: string
+          code: string
+          status: string
+          expiresAt: string
+        }
       } catch (error) {
         notify((error as Error).message)
         return null
@@ -661,8 +748,13 @@ function App() {
         setActiveGroupId={setActiveGroupId}
         createGroup={createGroup}
         createInvite={createInvite}
+  inviteByEmail={inviteByEmail}
         acceptInvite={acceptInvite}
         savePreferences={savePreferences}
+        saveProfile={saveProfile}
+        uploadAvatar={uploadAvatar}
+        theme={theme}
+        toggleTheme={toggleTheme}
       />
     </BrowserRouter>
   )
@@ -678,7 +770,7 @@ type AppRoutesProps = {
     React.SetStateAction<{ name: string; email: string; password: string }>
   >
   currentUser: User | null
-  authenticate: () => Promise<{ token: string; user: User } | null>
+  authenticate: (inviteCode?: string) => Promise<{ token: string; user: User; joinedGroups?: Group[] } | null>
   setAuthToken: (token: string | null) => void
   setCurrentUser: (user: User | null) => void
   preferences: Preferences
@@ -739,8 +831,19 @@ type AppRoutesProps = {
   setActiveGroupId: (value: string | null) => void
   createGroup: (name: string) => Promise<Group | null>
   createInvite: (groupId: string) => Promise<{ code: string; expiresAt: string } | null>
+  inviteByEmail: (groupId: string, email: string) => Promise<{
+    id: string
+    email: string
+    code: string
+    status: string
+    expiresAt: string
+  } | null>
   acceptInvite: (code: string) => Promise<Group | null>
   savePreferences: (prefs: Preferences) => Promise<void>
+  saveProfile: (updates: Partial<User>) => Promise<void>
+  uploadAvatar: (file: File) => Promise<void>
+  theme: 'light' | 'dark'
+  toggleTheme: () => void
 }
 
 type ParseNaturalResult = {
@@ -782,11 +885,11 @@ const AppRoutes = ({
   ledger,
   settlements,
   dataLoading,
-  nameInput,
-  setNameInput,
+  nameInput: _nameInput,
+  setNameInput: _setNameInput,
   expenseForm,
   setExpenseForm,
-  handleAddParticipant,
+  handleAddParticipant: _handleAddParticipant,
   toggleParticipant,
   handleAddExpense,
   deleteExpense,
@@ -805,8 +908,13 @@ const AppRoutes = ({
   setActiveGroupId,
   createGroup,
   createInvite,
+  inviteByEmail,
   acceptInvite,
   savePreferences,
+  saveProfile,
+  uploadAvatar,
+  theme,
+  toggleTheme,
 }: AppRoutesProps) => {
   const location = useLocation()
   const navigate = useNavigate()
@@ -864,44 +972,31 @@ const AppRoutes = ({
               groups={groups}
               activeGroupId={activeGroupId}
               onGroupChange={setActiveGroupId}
+              theme={theme}
+              onToggleTheme={toggleTheme}
             />
           </RequireAuth>
         }
       >
-        <Route
-          path="/"
-          element={
-            <DashboardPage
-              dataLoading={dataLoading}
-              totalTracked={totalTracked}
-              participants={participants}
-              expenses={expenses}
-              resetAll={resetAll}
-              currentUser={currentUser}
-              getName={getName}
-              ledger={ledger}
-              totals={totals}
-              settlements={settlements}
-              formatAmount={formatAmount}
-              showSettlements={preferences.showSettlements}
-              fetchGroupInsights={fetchGroupInsights}
-              activeGroupId={activeGroupId}
-            />
-          }
-        />
+        <Route path="/" element={<DashboardPage />} />
+        <Route path="/budgets" element={<BudgetsPage />} />
+        <Route path="/insights" element={<InsightsPage />} />
+        <Route path="/activity" element={<ActivityPage />} />
+        <Route path="/add-expense" element={<AddExpensePage />} />
+        <Route path="/groups" element={<GroupsPage />} />
+        <Route path="/groups/:id" element={<GroupsDetailPage />} />
+        <Route path="/friends" element={<FriendsPage />} />
         <Route
           path="/people"
           element={
             <PeoplePage
-              nameInput={nameInput}
-              setNameInput={setNameInput}
-              handleAddParticipant={handleAddParticipant}
               participants={participants}
               groups={groups}
               activeGroupId={activeGroupId}
               onGroupChange={setActiveGroupId}
               onCreateGroup={createGroup}
               onCreateInvite={createInvite}
+              onInviteByEmail={inviteByEmail}
               onAcceptInvite={acceptInvite}
               notify={setNote}
             />
@@ -933,6 +1028,7 @@ const AppRoutes = ({
             />
           }
         />
+        <Route path="/settings" element={<SettingsPage />} />
         <Route
           path="/profile"
           element={
@@ -941,6 +1037,8 @@ const AppRoutes = ({
               preferences={preferences}
               setPreferences={setPreferences}
               onSavePreferences={savePreferences}
+              onSaveProfile={saveProfile}
+              onUploadAvatar={uploadAvatar}
             />
           }
         />

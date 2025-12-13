@@ -1,4 +1,3 @@
-import React from 'react'
 import { Card, CardContent } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
 
@@ -10,24 +9,23 @@ type StatCardProps = {
 }
 
 export const StatCard = ({ label, value, helperText, className }: StatCardProps) => (
-  <Card className={cn('border-2 border-black bg-white', className)}>
+  <Card className={cn('', className)}>
     <CardContent className="p-6" style={{ textAlign: 'left' }}>
-      {/* Swiss: Uppercase label, large value */}
       <p 
-        className="text-[11px] font-bold uppercase leading-tight tracking-[0.14em] text-black/60"
+        className="text-sm text-muted-foreground mb-1"
         style={{ textAlign: 'left' }}
       >
         {label}
       </p>
       <div 
-        className="mt-3 text-3xl font-bold leading-none tracking-[-0.02em] text-black md:text-4xl"
+        className="text-3xl font-bold text-foreground"
         style={{ textAlign: 'left' }}
       >
         {value}
       </div>
       {helperText ? (
         <p 
-          className="mt-2 text-xs font-normal leading-relaxed tracking-[-0.01em] text-black/50"
+          className="mt-2 text-xs text-muted-foreground"
           style={{ textAlign: 'left' }}
         >
           {helperText}

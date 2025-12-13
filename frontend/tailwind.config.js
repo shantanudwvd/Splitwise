@@ -1,9 +1,13 @@
 /** @type {import('tailwindcss').Config} */
-import animate from 'tailwindcss-animate'
+const animate = require('tailwindcss-animate')
 
-export default {
+module.exports = {
   darkMode: ['class'],
-  content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
+  content: [
+    './index.html',
+    './src/**/*.{js,ts,jsx,tsx}',
+    './app/**/*.{js,ts,jsx,tsx}',
+  ],
   theme: {
     extend: {
       colors: {

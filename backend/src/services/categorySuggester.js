@@ -15,6 +15,30 @@ const CATEGORIES = [
   'Other',
 ]
 
+// Map frontend category format (lowercase with underscores) to backend format
+const CATEGORY_MAP = {
+  'food': 'Food & Drinks',
+  'transport': 'Transport',
+  'entertainment': 'Entertainment',
+  'utilities': 'Utilities',
+  'shopping': 'Shopping',
+  'travel': 'Travel',
+  'health': 'Health',
+  'rent': 'Rent',
+  'other': 'Other',
+}
+
+const normalizeCategory = (category) => {
+  if (!category) return 'Other'
+  const lower = category.toLowerCase().replace(/\s+/g, '_').replace(/&/g, '')
+  return CATEGORY_MAP[lower] || category
+}
+
+const toFrontendCategory = (category) => {
+  if (!category) return 'other'
+  return category.toLowerCase().replace(/\s+/g, '_').replace(/&/g, '')
+}
+
 const keywordMap = [
   { category: 'Food & Drinks', keywords: ['restaurant', 'dinner', 'lunch', 'cafe', 'coffee', 'food', 'bar'] },
   { category: 'Groceries', keywords: ['grocery', 'supermarket', 'mart', 'groceries', 'market'] },
@@ -95,4 +119,6 @@ const suggestCategory = async (input) => {
 module.exports = {
   CATEGORIES,
   suggestCategory,
+  normalizeCategory,
+  toFrontendCategory,
 }
